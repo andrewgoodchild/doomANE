@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "doomANE: a small decision model playing Doom from the Apple Neural Engine"
+type: software
+license: Apache-2.0
+date-released: 2026-10-25
+authors:
+  - name: "doomANE contributors"
+keywords: [doom, vizdoom, freedoom, apple-neural-engine, coreml, decision-model, laya, system-one]
