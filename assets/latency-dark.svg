@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="226" viewBox="0 0 760 226" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Milliseconds per decision, M5 Max">
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="226" viewBox="0 0 760 226" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Milliseconds per decision">
 <rect width="100%" height="100%" rx="8" fill="#1a1a19"/>
-<text x="24" y="32" font-size="17" font-weight="600" fill="#f0efec">Milliseconds per decision, M5 Max</text>
+<text x="24" y="32" font-size="17" font-weight="600" fill="#f0efec">Milliseconds per decision</text>
 <text x="24" y="54" font-size="13" fill="#c3c2b7">Replay of 40 recorded MAP03 packets, one process; lower is faster</text>
 <line x1="250.0" y1="66" x2="250.0" y2="210" stroke="#383835" stroke-width="1"/>
 <line x1="355.0" y1="66" x2="355.0" y2="210" stroke="#383835" stroke-width="1"/>

@@ -71,7 +71,7 @@ def main():
             'Runs that reached the exit; budget 3 min for MAP01, 30 min for MAP02, 20 min otherwise', '%', 100, theme,
             lambda r: f'{r[2]}/{r[3]}'))
         (OUT / f'latency-{theme}.svg').write_text(bars(
-            lat, 'Milliseconds per decision, M5 Max', 'Replay of 40 recorded MAP03 packets, one process; lower is faster',
+            lat, 'Milliseconds per decision', 'Replay of 40 recorded MAP03 packets, one process; lower is faster',
             'ms', 800, theme, lambda r: f'{r[-1]} ms'))
 
 

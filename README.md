@@ -97,8 +97,7 @@ flowchart LR
 
 ## Quick start
 
-**You need:** an Apple Silicon Mac (the M5 Max here; any Mac with a Neural Engine should run it, more
-slowly), macOS with Xcode command line tools, [uv](https://docs.astral.sh/uv/), and
+**You need:** an Apple Silicon Mac (any Mac with a Neural Engine should run it; older chips more slowly), macOS with Xcode command line tools, [uv](https://docs.astral.sh/uv/), and
 `brew install uv ffmpeg cmake boost sdl2 openal-soft`. About 20 GB of disk: 13 GB for doomLaya's checkpoint
 bundle, 2.3 GB of Core ML packages, 1 GB of Python environment.
 
@@ -193,7 +192,7 @@ Where code still decides, and where we broke a rule:
   the whole map, like a full automap that also says what every line does.
 - Most results are from development seeds and maps; the held-out evaluation found no completions.
 - The bot does not use jumping or crouching, and aims vertically automatically (ViZDoom's default).
-- Every number is from one machine (M5 Max, macOS 27).
+- Every number is from one machine (an Apple Silicon Mac, macOS 27).
 
 ## Related work
 
