@@ -1,9 +1,10 @@
 # doomANE
 
 **A 421M decision model plays Freedoom in real time, with every forward pass on the Apple Neural Engine.**
-It finishes the first three maps and, at skill 1, the fourth; at skill 3 it finds the fourth map's whole
-route and then dies in the fights. This repository has the code, the data, and an honest account of what
-helped and what did not.
+A System 1 planner lets the same small model choose objectives as well as moves: code works out what each
+objective would open, and the model picks one. It finishes the first three maps and, at skill 1, the
+fourth; at skill 3 it finds the fourth map's whole route and then dies in the fights. This repository has
+the code, the data, and an honest account of what helped and what did not.
 
 ![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-Neural%20Engine-555?logo=apple)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
@@ -55,13 +56,60 @@ flowchart LR
   sequence lengths, 0.76 GB) and the heads are Core ML too, all on the ANE.
 - **A System 1 planner** lists the objectives reachable now (keys, switches, lifts, the exit), with code
   what-ifs of what each opens two steps ahead. Laya picks one through the same API, only when something
-  changes.
+  changes. See [System 1 planning](#system-1-planning) below.
 - **Route knowledge is generic.** What every line does comes from a table of Doom 2's linedef specials
   taken from the engine's rules. No map name, line number or coordinate is used in the code's logic
   (some comments name the map where a problem was found).
 
 ![Milliseconds per decision: 612 with the encoder on the ANE, 276 with the heads too, 206 when one-option questions are skipped](assets/latency-light.svg#gh-light-mode-only)
 ![Milliseconds per decision: 612 with the encoder on the ANE, 276 with the heads too, 206 when one-option questions are skipped](assets/latency-dark.svg#gh-dark-mode-only)
+
+## System 1 planning
+
+Laya answers every half second from one snapshot of the game, with no plan and no memory. On its own it
+flips between route targets: on MAP03 it shuttled between three switches for 15 minutes with the red key
+about 5 m away. A small fast model is good at picking from a short list of well-described options, and bad at
+working out what a switch three rooms away will do. So the planner (`doom/planner.py`) splits the work:
+**code does the search, the model does the choosing.**
+
+- **Code lists the objectives** from the live navigator and the map: each missing key, each unused switch
+  or lift, the exit, and exploring. For each it runs what-ifs on a copy of the navigator (key held, door
+  open, lift raised or lowered, floor moved) and writes what the objective would newly make reachable,
+  what it is on the way to (from a relaxed navigator with every mechanism applied), and its history:
+  how often it was chosen, failed or done.
+- **Laya picks one** through an ordinary `choice` question on the same `/predict` endpoint and the same
+  ANE server. It is asked only on events: no objective, the objective done or failed, keys, doors or floors
+  changed, a respawn, or 30 s without progress. That MAP04 game below asked 25 objective questions in
+  698 s, against 1,361 decisions at 2 Hz.
+- **The objective narrows the 2 Hz route options.** `use_switch` is offered only for its switch and the
+  exit only when it is the objective. Fighting, doors, looking and nearby pickups stay free, and every
+  command executed is still Laya's answer (the item filter this involves is listed under
+  [Rules we kept](#rules-we-kept)).
+
+The first objective question of a winning MAP04 game (skill 1, seed 101), as Laya saw it:
+
+| Option | Laya's probability |
+|---|---|
+| Use floor switch #883, 22m away; reachable now. Opens: red key (which opens lift #463). On the way to: red key. Not tried yet. | **0.69** |
+| Collect the Shotgun (#1), 4m away; reachable now. A weapon not yet owned. Not tried yet. | 0.31 |
+| Collect the SuperShotgun (#weapon_27), 25m away; reachable now. A weapon not yet owned. Not tried yet. | 0.005 |
+| Use door switch #879, 30m away; reachable now. Opens: nothing new found. Not tried yet. | 0.00 |
+| No fixed objective: explore accessible areas for another route. Not tried yet. | 0.00 |
+
+Nothing in the code knows MAP04: the switch numbers and what they open come from the map file and the
+linedef table. From there the game's objectives ran through the red key, lift #463 and switches #427,
+#540 and #389 to the exit in 698 s.
+
+**What it did.** Zero-shot, Laya's first objective was the first step of the real route on MAP01, MAP02,
+MAP03 and MAP04. On the same four seeds of MAP01–03, planner v6 completed 10 of 12 maps, against 7 or 8
+of 12 for the setups before it (no planner, a commitment layer, planner v3); the gain from v3 to v6
+came from the facts and filters code gives the planner, not from a new question. Asking a local LLM instead (Qwen3 8B
+and 27B through MLX, `doom/system2.py`) chose no better: once the options say what each objective opens,
+choosing among them is not the hard part. Its limits are those of the code beneath it: the what-ifs are
+only as good as the route rules (MAP04 needed new ones), and it cannot win a fight. The design, the
+literature behind it and the variants that did not help are in
+[docs/research/System 1 planning/notes.md](docs/research/System%201%20planning/notes.md) and the
+[lab notebook](docs/LAB_NOTEBOOK.md) (2026-10-19 to 2026-10-21).
 
 ## What we learned
 
@@ -150,7 +198,7 @@ included) are not in this repository.
 | `coreml_cache.py` | Compile each Core ML package once (`MLModel(path)` leaks a compiled copy per load) |
 | `results/doom/` | Every batch's results (`repeat_<map>_<batch>.json`), scenarios and rollouts |
 | `results/doom_heads/` | Outcome labels (`fight-rollouts-v1.jsonl`) and the trained movement residual |
-| `docs/WRITEUP.md`, `docs/LAB_NOTEBOOK.md`, `docs/research/` | The summary, the dated record, and the literature and repository surveys |
+| `docs/WRITEUP.md`, `docs/LAB_NOTEBOOK.md`, [`docs/research/`](docs/research/README.md) | The summary, the dated record, and the literature, repository and player-guide notes |
 
 ## Rules we kept
 
@@ -170,8 +218,8 @@ Where code still decides, and where we broke a rule:
   the executor moves it out from under, or brakes short, whatever movement the model chose, and the
   authority audit accepts those ticks only with that flag on. A motor reflex, like a hand pulled from a
   stove, but code-chosen movement all the same.
-- **Rocket gate:** the executor does not fire the rocket launcher at a target closer than 5.5 m (4 m before
-  2026-10-25), and the weapon question then says the rocket launcher cannot hit.
+- **Rocket gate:** the executor does not fire the rocket launcher at a target closer than 5.5 m (4 m in
+  every game batch before `cm1`), and the weapon question then says the rocket launcher cannot hit.
 - **Item options:** while it pursues an objective, the planner offers keys, the objective's own item, new
   weapons within 15 m, health when below 50 and other items within 6 m, and sets aside for 60 s an item it
   did not get closer to in 15 s. Code thus decides which items are

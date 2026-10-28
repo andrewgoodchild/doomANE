@@ -113,7 +113,7 @@ about 2 decisions per second with two subrequests each; a server is busy about a
 ## Where it stopped
 
 On 2026-10-25 MAP04 at skill 3 had no completion in 79 runs. The park rule in `docs/LAB_NOTEBOOK.md` (no skill-3
-MAP04 completion by 2026-10-28) applies. The last lever tested, command-level rollouts (next section), found no command that beats Laya's beyond the noise, so the project is parked here.
+MAP04 completion by 2026-10-28) was met early. The last lever tested, command-level rollouts (next section), found no command that beats Laya's beyond the noise, so the project is parked here.
 
 ### Command rollouts: no command beats Laya's beyond the noise
 

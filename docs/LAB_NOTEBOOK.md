@@ -85,15 +85,20 @@ Doom decision-model demos, without the model touching the GPU.
   0.46 to 0.62 without, so at the 0.5 threshold it fires most of the time and wastes ammo.
 - The fine-tuned `laya-typed-decisions` behaves the same as the general checkpoint here.
 
-## Next (not done)
+## Next, as planned on day one (superseded)
 
-- **Prompt fix** (minutes): move conditions out of the option definitions into the state ("No
-  enemies in view: search.") and give `forward` its own wording; refit the fire threshold. Measures how
-  much of the gap is the interface.
-- **Fine-tune** (the planned step): behaviour-clone the scripted rule and re-run this table. For full
-  maps, azalio's fine-tuned weights now run from the Neural Engine (next section).
-- Videos: `results/doom/video/*.mp4` (every game frame, the model's answer, probability and latency
-  overlaid; gitignored, regenerate with `--video`).
+The same day the work moved to azalio's fine-tuned doomLaya on full Freedoom maps (next section), and
+these scenarios were not played again. Neither step below was done here.
+
+- **Prompt fix**: move conditions out of the option definitions into the state ("No enemies in view:
+  search.") and give `forward` its own wording; refit the fire threshold. *Later:* the idea carried over
+  to the full maps as planner facts and option wording tested offline first (weapon text, melee
+  options); the baseline table was not re-run.
+- **Fine-tune**: behaviour-clone the scripted rule and re-run this table. *Later:* not done; the
+  fine-tunes that followed were the command-memory residual and the outcome-trained movement head, both
+  on full maps.
+- Videos of these runs (every game frame, the model's answer, probability and latency overlaid) were
+  written with `doom/play.py --video <file>`; they are not in the repository.
 
 ## Fine-tuned model on full Freedoom levels, from the Neural Engine (2026-10-18)
 
@@ -266,20 +271,20 @@ Disk: `doom/cleanup_runs.py` (a dry run unless `--apply`) deletes verified video
 
 ### Planner v7 and v8 did not beat v6; deaths are run-to-run noise plus combat (2026-10-21)
 
-The v7 and v8 changes are in git history:
-- v7 (`9ad7118`): set-asides escalate; an optional item set aside twice is dropped for the map; in the nothing-reachable fallback, the step that opens a target is offered instead of the target.
-- v8 (`5233989`): re-plan when health falls below 50 or 25, and a separate "keep going" vs "heal first" question.
+The v7 and v8 changes were in the development history (not in this repository's history):
+- v7: set-asides escalate; an optional item set aside twice is dropped for the map; in the nothing-reachable fallback, the step that opens a target is offered instead of the target.
+- v8: re-plan when health falls below 50 or 25, and a separate "keep going" vs "heal first" question.
 
 `doom/planner.py` is back at v6. `doom/planner_v6.py` (config `planner6`) is the frozen copy used for same-session comparisons.
 
 | MAP03 | Completed | Deaths per run |
 |---|---|---|
-| v6, all runs (4 sessions) | 13/25 | 2.9 |
+| v6, all runs (3 sessions) | 13/25 | 3.0 |
 | v7 | 5/13 | 3.7 |
 | v8, same session as v6 | 3/10 | 3.7 |
 | v6, same session as v8 | 6/10 | 3.2 |
 
-Deaths vary a lot between repeats of the same seed: v6 seed 5 had 0 deaths, then 6, then 4. The 6/10 from the first 10-seed v6 screen was on the lucky side; MAP03 is about 50 %.
+Deaths vary a lot between repeats of the same seed: v6 seed 5 had 0 deaths, then 6, then 4. The 6/10 from the first 10-seed v6 screen was on the lucky side; MAP03 is about 50 %. *Later:* every MAP03 arm of the stacks from exec5 on pools to 16/51 (31 %).
 
 Three possible causes were checked and ruled out:
 - **Model loader:** the new loader's encoder outputs are bit-identical to `MLModel`'s.
@@ -354,7 +359,7 @@ To measure what holding would be worth before training anything, the executor wa
 
 Earlier planner arms (exec5, exec6, both arms) survived the trap in 35 of 80 cases, so neither arm here is unusual and the hold does not help. The ShotgunGuys do not come out of their closets while the bot waits at the dead end: in the traces the bot stands for 8 s with nothing in view, then walks south and is shot from 6–8 m as before. Several "survivors" by a 20 s count died at 21–26 s, so the hold mostly delays the death. The hold also fired 27 times away from the trap (doors and lifts near the start area); only 4 deaths followed one within 20 s, so the extra deaths elsewhere are mostly noise.
 
-Waiting is therefore not the missing behaviour. What separates survivors is health on entry (median 74 vs 54) and fighting the ShotgunGuys at the closets rather than walking past them. The next things to try are getting health before the key, or advancing against the closets in combat movement rather than navigation.
+Waiting is therefore not the missing behaviour. What separates survivors is health on entry (median 74 vs 54) and fighting the ShotgunGuys at the closets rather than walking past them. The next things to try are getting health before the key, or advancing against the closets in combat movement rather than navigation. *Later:* neither was tried as such; the combat work went to movement and command rollouts from saved states (2026-10-25).
 
 ### Held-out map: MAP04 (holdout1, 2026-10-22)
 
@@ -370,9 +375,9 @@ So the MAP01–03 results do not carry over to a new map, and on MAP04 the first
 
 ### MAP04 route fixes, and a map split (2026-10-23)
 
-MAP04 with switch type 102 understood (`repeat_map04_holdout2.json`, same seeds 101–105): 0/5, but every run now collects the red key (before: none). The route is then blocked at the blue key. The key stands on a fenced pedestal in the middle of a room. Doom picks an item up when the two bodies' boxes overlap (16 + 20 units), also across a fence, but the navigator only accepted a contact point within 30 units of the item, so the key was masked as unreachable. In the development copy (`ext/doomLaya-dev`, `doom/patches/doomLaya-dev.patch`), `pickup_point` now also accepts a reachable cell up to 44 units from the item on each axis, and on arrival the executor presses on towards the item. Simulated on the map data, the whole MAP04 route is then connected: switch 883 → red key → red door → blue key across the fence → blue door switch 427 → switch 540 (doors 14 and 79) → switch 389 → exit. The game test waits until the held-out evaluation frees the server.
+MAP04 with switch type 102 understood (`repeat_map04_holdout2.json`, same seeds 101–105): 0/5, but every run now collects the red key (before: none). The route is then blocked at the blue key. The key stands on a fenced pedestal in the middle of a room. Doom picks an item up when the two bodies' boxes overlap (16 + 20 units), also across a fence, but the navigator only accepted a contact point within 30 units of the item, so the key was masked as unreachable. In the development copy (`ext/doomLaya-dev`, `doom/patches/doomLaya-dev.patch`), `pickup_point` now also accepts a reachable cell up to 44 units from the item on each axis, and on arrival the executor presses on towards the item. Simulated on the map data, the whole MAP04 route is then connected: switch 883 → red key → red door → blue key across the fence → blue door switch 427 → switch 540 (doors 14 and 79) → switch 389 → exit. The game test waited until the held-out evaluation freed the server; it is `dev1` below.
 
-From here maps are split (`doom/map_split.json`): development MAP01–04 and the even maps, held-out the odd maps from MAP05 plus MAP31–32, which are only played by a frozen stack. The first held-out evaluation (`heldout1`: MAP05, 07, 09, 11, 13, 15, seeds 201–203) runs the stack committed in `a391cf9` from `ext/doomLaya`, then clean azalio v0.3.1 (config `v031`, from `ext/doomLaya-v031`) on the same maps and seeds.
+From here maps are split (`doom/map_split.json`): development MAP01–04 and the even maps, held-out the odd maps from MAP05 plus MAP31–32, which are only played by a frozen stack. The first held-out evaluation (`heldout1`: MAP05, 07, 09, 11, 13, 15, seeds 201–203) runs the stack as committed on that day in the development history (`a391cf9`, not in this repository) from `ext/doomLaya`, then clean azalio v0.3.1 (config `v031`, from a separate clean checkout) on the same maps and seeds.
 
 ### Held-out evaluation heldout1: our stack vs clean doomLaya v0.3.1 (2026-10-23)
 
@@ -393,7 +398,7 @@ Six held-out maps, seeds 201–203, 1200 s each; `planner` is the stack at `a391
 | MAP15 | planner | 2/3 | 1.3 | 10 | 3.7 | 23 | – |
 | MAP15 | v031 | 1/3 | 0.0 | 1 | 1.0 | 9 | – |
 
-Totals: `planner` 8 keys, 496 doors, 1,949 cells, 229 deaths, 17/18 valid, 18/18 authority; `v031` 7 keys, 413 doors, 1,774 cells, 188 deaths, 11/18 valid, 13/18 authority (v0.3.1 failed the authority check in five runs, e.g. strafes and backward attacks with no model decision; the other invalid runs did not sustain real time). Our stack explores and fights a little more, and dies a little more; on the new maps the two are about level. The MAP01–03 gains over v0.3.1 therefore come from the development maps and do not transfer. On these maps nobody got past the first key or two, so the limit is still route knowledge (mechanisms the navigator does not model), as on MAP04. These runs are not used to drive fixes; the next held-out evaluation will use other odd maps or new seeds.
+Totals: `planner` 8 keys, 496 doors, 1,949 cells, 229 deaths, 17/18 valid, 18/18 authority; `v031` 7 keys, 413 doors, 1,774 cells, 188 deaths, 11/18 valid, 13/18 authority (v0.3.1 failed the authority check in five runs, e.g. strafes and backward attacks with no model decision; the other invalid runs did not sustain real time). Our stack explores and fights a little more, and dies a little more; on the new maps the two are about level. The MAP01–03 gains over v0.3.1 therefore come from the development maps and do not transfer. On these maps nobody got past the first key or two, so the limit is still route knowledge (mechanisms the navigator does not model), as on MAP04. These runs are not used to drive fixes; the next held-out evaluation will use other odd maps or new seeds. *Later:* there was no second held-out evaluation before the project was parked, so the generic route rules below have not been played on a held-out map.
 
 ### System 2, planner what-ifs, and MAP04 dev1–dev3 (2026-10-23/24)
 
@@ -418,9 +423,9 @@ dev3 rules out blocked edges. When the blue-key objective failed, the planner's 
 
 ### Route knowledge and combat for unseen maps: rules and pipeline (2026-10-24)
 
-The research survey (`docs/research/Doom AI research survey.md`) ranked two groups of changes: generic route knowledge (a table of linedef specials, effect checks, prerequisite chaining, one-way drops) and combat reflexes that the model chooses. Both are built so that they work the same on a map nobody has looked at:
+The research survey (`docs/research/Doom AI research survey/README.md`) ranked two groups of changes: generic route knowledge (a table of linedef specials, effect checks, prerequisite chaining, one-way drops) and combat reflexes that the model chooses. Both are built so that they work the same on a map nobody has looked at:
 
-- **One rule set for every map.** What a line does comes from `doomlib/specials.py`, a table of the vanilla Doom 2 linedef specials taken from the engine's own rules: trigger (use, walk-over, gun, manual door), once or repeatable, the mover, where it stops (lowest or highest neighbouring floor, lowest ceiling minus 4 for doors, and so on), and the key. No map name, line number, sector number or coordinate appears in the stack's code or configuration. The map file's geometry, specials, tags and thing positions are read as before (doomLaya already used geometry, switches, key positions and the exit). The live engine supplies sector heights and what is on screen. This is still more than a first-time human player knows: it is like a full automap that also says what every line does. A stricter "only what has been seen" mode would be a separate experiment.
+- **One rule set for every map.** What a line does comes from `doomlib/specials.py`, a table of the vanilla Doom 2 linedef specials taken from the engine's own rules: trigger (use, walk-over, gun, manual door), once or repeatable, the mover, where it stops (lowest or highest neighbouring floor, lowest ceiling minus 4 for doors, and so on), and the key. No map name, line number, sector number or coordinate is used in the stack's logic or configuration (some comments name the map where a problem was found). The map file's geometry, specials, tags and thing positions are read as before (doomLaya already used geometry, switches, key positions and the exit). The live engine supplies sector heights and what is on screen. This is still more than a first-time human player knows: it is like a full automap that also says what every line does. A stricter "only what has been seen" mode would be a separate experiment.
 - **Development and evaluation are kept apart.**
   - Fixes and tuning use only the development maps: Freedoom MAP01–04 and the even maps, plus the Obsidian set `dev1`, generated with `doom/oblige_maps.py` (Obsidian, Oblige's successor, built for arm64 with `doom/patches/obsidian-macos-arm64.patch`; the same seed and settings give the same WAD).
   - The odd Freedoom maps and the Obsidian set `holdout1` (seeds 1001–1010) are played only by a frozen snapshot (`doom/snapshot_stack.sh`). `repeat_map.py` refuses held-out Obsidian WADs unless it runs from `ext/snap/` with `--evaluation`.
@@ -455,7 +460,7 @@ Fixes found with the solver's diagnostics and the MAP04 runs:
 
 **Route fixes (dev patch and planner).** A USE lift's switch line, not its platform, decides whether the planner can work it. A ride down ends when a lift boarded on the upper floor comes to rest at the bottom. A repeatable lift ridden up and stepped off at the top can be called again (the planner had chosen lift #463 to ride down to the blue key while the policy hid it as used, and Laya explored for 770 s). A key option lists every line locked to its colour. Health bonuses (+1) are errands only within 6 m: alternating between distant bonuses and floor switch #883, Laya reached neither for 20 minutes. With these, MAP04 runs collect both keys and open the exit route (switches #427 and #540); they die before the exit.
 
-**Melee wording.** With "Loaded: yes … Ammo: 0" on melee options, Laya chose the chainsaw over a loaded shotgun once the chaingun ran dry (130 s against an imp on a ledge in MAP03). Melee options now state only range and reach. Replayed attack questions with an empty chaingun: 161 of 200 chose a weapon that cannot hit before, 2 after; on 200 other questions 0 before, 2 after. **Rocket safe distance** is 5.5 m (was 4 m): splash reaches 128 units past the target's edge.
+**Melee wording.** With "Loaded: yes … Ammo: 0" on melee options, Laya chose the chainsaw over a loaded shotgun once the chaingun ran dry (130 s against an imp on a ledge in MAP03). Melee options now state only range and reach. Replayed attack questions with an empty chaingun: 161 of 200 chose a weapon that cannot hit before, 2 after; on 200 other questions 0 before, 2 after. **Rocket safe distance** is 5.5 m (was 4 m): splash reaches 128 units past the target's edge. *Later:* this change came after the batches in the table below and the skill test; of the game batches it is in `cm1` only (and the scenarios and command rollouts).
 
 | Batch (snapshot) | MAP02 | MAP03 | MAP04 | MAP04 deaths per run |
 |---|---|---|---|---|
@@ -465,15 +470,17 @@ Fixes found with the solver's diagnostics and the MAP04 runs:
 | lift5 (exp11), seeds 101–105 | | | 0/5 (blue key in 4) | 6, 5, 7, 6, 4 |
 | fight1 (exp11, `--combat-facts`), MAP02/03 seeds 3, 4; MAP04 106–109 | 0/2 | 1/2 | 0/4 | 0, 4, 5, 7 |
 
-MAP02 seeds 3 and 4 failed with `--combat-facts` (12 and 9 deaths), seeds that passed before without it; the extra facts in the movement question may hurt and are tested before training on them.
+MAP02 seeds 3 and 4 failed with `--combat-facts` (12 and 9 deaths), seeds that passed before without it; the extra facts in the movement question may hurt and are tested before training on them. *Later:* the outcome-trained movement head reads these facts; in games (`cm1`) it made no difference, and MAP02 was not re-tested with them.
 
 **Deaths before the exit are survivable by another movement.** On 560 fight states from the 10 s before a death (fight1), each movement was replayed for 3 s from the saved state (`doom/fight_rollouts.py --before-death 10 --tics 105`). Laya's movement died in 179; in 85 of those another movement survived. Mean loss (health lost + 100 per death): Laya's choice 50.1, best of the four 25.7 (an upper bound, one deterministic stream); standing still is the worst (65.4, strafes and backward 48–52). A first pass was wrong: a load does not revive a dead player, so after a rollout death every later rollout of a run had died at once; the rollouts now start a new episode first. **Movement head trained on outcomes** (`training/finetune_combat_movement.py`, 7,056 rollout-labelled states, validation runs MAP04 seed 109 and MAP03 seed 4): validation regret 1.92 against 2.24 for the current head and 2.15 for the recorded choices. Config `combat_move1` plays it.
 
 **Experiment speed.** Whole games in real time, one at a time, were the bottleneck. Now:
-- `repeat_map.py --parallel N` plays N games at once, each against its own server. Core ML holds the ANE models of two processes at most (a third fails with "`.functionName` must be nil unless the model type is ML Program"), so servers beyond `--ane-servers` run the same model in PyTorch on the GPU: identical answers on 40 of 40 replayed requests, 77 ms median against 85 ms. Results record the server device. Seven games at once kept wall and game time equal (ratio 1.000). Reported results stay ANE-only.
+- `repeat_map.py --parallel N` plays N games at once, each against its own server. Core ML holds the ANE models of two processes at most (a third fails with "`.functionName` must be nil unless the model type is ML Program"), so servers beyond `--ane-servers` run the same model in PyTorch on the GPU: identical answers on 40 of 40 replayed requests, 77 ms median against 85 ms. Results record the server device. Seven games at once kept wall and game time equal (ratio 1.000). Reported results stay ANE-only. *Later:* not quite: two of the three skill-1 MAP04 wins (`skill1`, seeds 102 and 103) and the `fast1` batches ran on GPU servers, and the scenarios and command rollouts used GPU servers.
 - `doom/scenarios.py` plays short games from saved states (`agent.py --load-state`, which ends at the first death) for several configs on the same states.
 - `--stall-seconds N` (screening only) ends a run after N game seconds without a new 4 m cell, key or mechanism in the current life.
 - `--run-navigation` (config `planner_ext_fast`): routes are followed running, as players keep always-run on; the audit allows SPEED only for navigation commands under that flag.
+
+**Player guides** (`docs/research/Doom player guides/notes.md`, written this morning) turned generic player and engine knowledge into ten ranked proposals, each checked against the authority rule. Tried: P1, outcome-scored rollouts (begun for movement the day before; the movement head and the command rollouts below); P2, running everywhere (`fast1`, no change); and the rocket distance of P6 (5.5 m, from `cm1` on). Not tried before the park: hit-chance and attack-class facts for enemies (P3), a break-line-of-sight retreat (P4), health and armour effect facts (P5), the rest of P6 (switch delay, shots to kill), re-asking the movement question for close projectiles (P7), and door, awareness and infighting facts (P8–P10). P3 and P4 are among the open directions in `docs/WRITEUP.md`.
 
 **Working method from here.**
 1. *Offline first.* A change goes to a game batch only after it shows a gain offline: question text on replayed logged questions (`weapon_replay`-style), movement or tactics on rollouts or scenarios from saved states, planner changes on recorded objective timelines.
@@ -482,7 +489,7 @@ MAP02 seeds 3 and 4 failed with `--combat-facts` (12 and 9 deaths), seeds that p
    - Skill test (MAP04, skills 2 and 1, seeds 101–103): a completion at either skill means route and planning work and combat is the blocker; none at skill 1 means route problems remain.
    - Run everywhere (`fast1`): kept if MAP04 deaths per run and stalls are no worse than lift5 (deaths 6, 5, 7 on these seeds).
    - Movement head (`combat_move1`): scenarios on the validation runs' pre-death states first; it goes to games if deaths fall by at least a fifth with health lost no higher.
-   - Overall: if by 2026-10-28 MAP04 has no completion at skill 3, the results are written up and the project is parked.
+   - Overall: if by 2026-10-28 MAP04 has no completion at skill 3, the results are written up and the project is parked. *Later:* it was parked on 2026-10-25, after the command rollouts below.
 
 **Skill test result: combat is the blocker.** MAP04, seeds 101–103, frozen exp11: skill 1 completed 3/3 with no deaths (508, 647 and 698 s); skill 2 0/3 with 3, 2 and 1 deaths; skill 3 (lift5) 0/3 with 6, 5 and 7. The route takes 500–700 s even without deaths, and a death restarts the map, so in 20 minutes a death after the keys almost always ends the run (skill 2 seed 101 opened switch #389, which opens the exit, at 1028 s and then died). MAP04 at skill 3 needs about zero deaths, not fewer.
 

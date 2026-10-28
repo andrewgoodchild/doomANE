@@ -46,7 +46,7 @@ CONFIGS = {
     'legacyfire': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],
     'legacyweapon': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],
     'diaghold': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],
-    'v031': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],  # run from ext/doomLaya-v031, clean azalio v0.3.1
+    'v031': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],  # run from a clean azalio v0.3.1 checkout (ext/doomLaya as setup.sh clones it)
     'system2': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],
     'system2_27b': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],
     'sample': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced',
