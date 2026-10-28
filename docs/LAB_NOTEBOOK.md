@@ -512,3 +512,19 @@ MAP02 seeds 3 and 4 failed with `--combat-facts` (12 and 9 deaths), seeds that p
 | uniform random movement | 3.49 | – | – |
 
 Both are better than random but well behind the Doom-trained Laya, and both choose a gun that cannot hit in about a quarter to a third of weapon questions (often melee or an empty gun). General decision-model quality does not stand in for Doom training; a swap would mean fine-tuning a competitor on the same data, for at best the small gains seen on the general benchmarks.
+
+### Second held-out evaluation and a campaign, decided before the batch (2026-10-29)
+
+After the park, two questions remained open: do the generic route rules work on maps they were not
+shaped on, and can the final stack get past MAP04 at all? Both are played from one frozen snapshot
+(`ext/snap/eval2`, the stack of this commit), ANE servers only, config `planner_ext_safe`, skill 3
+unless stated. Nothing in these runs is used for fixes.
+
+- **heldout2:** the six maps of heldout1 (MAP05, 07, 09, 11, 13, 15) on new seeds 204–206, 1200 s
+  each, 18 games, against heldout1's 0/18 for both our earlier stack and clean v0.3.1. Any completion
+  says the route rules carry over to unseen maps; 0/18 with more keys and doors per run than heldout1
+  (8 keys, 496 doors) says they help but survival still decides; no gain says they do not transfer.
+- **Campaign** (`repeat_map.py --campaign`): one game from MAP01 onward, 3600 s, each map from a pistol
+  start (the engine starts a new episode per map, so inventory is not carried as in a real campaign).
+  Skill 3, seeds 301–302: the expected end is MAP04, from 0/79. Skill 1, seeds 303–304: MAP04 went 3/3
+  at skill 1, so this measures how far the stack gets past it; maps from MAP05 on are held-out maps.

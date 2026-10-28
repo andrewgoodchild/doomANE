@@ -4,6 +4,10 @@ Run from ext/doomLaya-dev with its venv:
   .venv/bin/python ../../doom/repeat_map.py --maps MAP03 MAP01 --seeds 54 1 2 3 --configs fast commit
 Each configuration starts its own ane_doomlaya.py server and plays every map and seed on it;
 results go to results/doom/repeat_<map>.json, one file per map.
+With --campaign SECONDS one game starts on the first --maps map and plays on through the following maps
+(each from a pistol start, as the engine starts a new episode per map) until the budget runs out;
+results go to results/doom/repeat_campaign-<map>.json. Held-out maps, and campaigns (which reach them),
+are played only from a frozen snapshot (doom/snapshot_stack.sh) with --evaluation.
 """
 import argparse
 import concurrent.futures
@@ -79,7 +83,8 @@ MLX_SERVER = Path.home() / '.local/share/uv/tools/mlx-lm/bin/mlx_lm.server'
 SPLIT = json.loads((REPO / 'doom/map_split.json').read_text())
 HOLDOUT = tuple((m, None, SPLIT['seconds']) for m in sorted(SPLIT['development'] + SPLIT['holdout'])
                 if m not in {c[0] for c in CASES})
-SUMMARY = ('status', 'game_seconds', 'kills', 'deaths', 'decisions', 'latency_ms_median', 'final_map', 'stalled')
+SUMMARY = ('status', 'game_seconds', 'kills', 'deaths', 'decisions', 'latency_ms_median', 'final_map', 'stalled',
+           'levels_completed')
 
 
 def config_server_args(config, server_args):
@@ -169,8 +174,14 @@ def main():
     p.add_argument('--wads', nargs='+', default=[], type=Path, help='PWADs with a MAP01 each (e.g. Obsidian maps), played as extra maps')
     p.add_argument('--wad-seconds', type=float, default=900)
     p.add_argument('--extra-flags', nargs='+', default=[], help="agent flags added to every run, quoted after '=', e.g. --extra-flags='--fight-states --combat-facts'")
-    p.add_argument('--evaluation', action='store_true', help='allow held-out Obsidian sets (only from a frozen snapshot, doom/snapshot_stack.sh)')
+    p.add_argument('--evaluation', action='store_true', help='allow held-out maps and campaigns (only from a frozen snapshot, doom/snapshot_stack.sh)')
+    p.add_argument('--campaign', type=float, metavar='SECONDS', help='one game from the first --maps map on through the next maps, for this many game seconds')
     a = p.parse_args()
+    frozen = a.evaluation and '/ext/snap/' in str(ROOT)
+    if a.campaign and not frozen:
+        raise SystemExit('a campaign reaches held-out maps: run it from ext/snap/<name> with --evaluation')
+    if not frozen and set(a.maps or ()) & set(SPLIT['holdout']):
+        raise SystemExit('held-out maps are played only by a frozen stack: run from ext/snap/<name> with --evaluation')
     a.extra_flags = [flag for value in a.extra_flags for flag in value.split()]  # "--x --y" given as one value
     budget = {m: t for m, _, t in CASES + HOLDOUT}
     wads = {}  # map key -> PWAD; Obsidian sets live in $OBLIGE_MAPS/<set>/seed<N>.wad (doom/oblige_maps.py)
@@ -181,11 +192,20 @@ def main():
         wads[key] = wad.resolve()
         budget[key] = a.wad_seconds
     a.maps = (a.maps or ([] if wads else ['MAP03'])) + list(wads)
+    engine_map = {m: m for m in a.maps}
+    if a.campaign:
+        if wads or len(a.maps) != 1:
+            raise SystemExit('--campaign takes one start map and no --wads')
+        start = a.maps[0]
+        a.maps = [f'CAMPAIGN-{start}']
+        engine_map = {a.maps[0]: start}
+        budget[a.maps[0]] = a.campaign
     server_args = (REPO / 'doom/doomlaya_args.txt').read_text().split()
     reports = {}
     for game_map in a.maps:
         out = REPO / 'results/doom' / f'repeat_{game_map.lower()}{"_" + a.suffix if a.suffix else ""}.json'
-        setup = dict(map=game_map, seconds=budget[game_map], flags=FLAGS + a.extra_flags, server_args=server_args)
+        flags = [f for f in FLAGS if not (a.campaign and f == '--stop-after-level')] + a.extra_flags
+        setup = dict(map=game_map, seconds=budget[game_map], flags=flags, server_args=server_args)
         if game_map in wads:
             setup['wad'] = str(wads[game_map])
         report = json.loads(out.read_text()) if out.exists() else dict(setup, configs={}, runs=[])
@@ -208,8 +228,8 @@ def main():
         client = REPO / CLIENTS[config] if config in CLIENTS else ROOT / 'agent.py'
         env = dict(os.environ, PLANNER_LOG=str(ROOT / 'runs' / f'{tag}-planner.jsonl'), **CLIENT_ENV.get(config, {}))
         agent = subprocess.run([sys.executable, str(client), '--model', 'doom-adapted',
-                                '--endpoint', f'http://127.0.0.1:{port}/predict', *FLAGS, *a.extra_flags,
-                                '--map', 'MAP01' if game_map in wads else game_map, '--seed', str(seed), '--seconds', str(budget[game_map]),
+                                '--endpoint', f'http://127.0.0.1:{port}/predict', *report['flags'],
+                                '--map', 'MAP01' if game_map in wads else engine_map[game_map], '--seed', str(seed), '--seconds', str(budget[game_map]),
                                 *(['--wad', str(wads[game_map])] if game_map in wads else []),
                                 '--tag', tag, *CLIENT_FLAGS.get(config, [])],
                                cwd=ROOT, capture_output=True, text=True, env=env)
