@@ -209,7 +209,7 @@ The executor changes are in `doom/patches/doomLaya-executor-fixes.patch`, applie
 
 | setup | MAP01 | MAP02 | MAP03 |
 |---|---|---|---|
-| fast, original executor | – | – | 2/4 |
+| fast, original executor | – | – | 2/4 (but all 4 runs fail the authority audit, so 0/4) |
 | commit / sample / memory, original executor | – | – | 2/4 / 3/4 / 2/4 |
 | resume (switch-side fix) | 3/4 | 2/4 | 3/4 |
 | fast (switch-side fix) | 4/4 | 2/4 | 1/4 |
@@ -492,7 +492,7 @@ MAP02 seeds 3 and 4 failed with `--combat-facts` (12 and 9 deaths), seeds that p
 
 **Movement head in games (`cm1`, exp15): no change.** MAP04 seeds 101–105, skill 3: 0/5 with 9, 8, 4, 4 and 3 deaths, 28 in all, as with the current head (lift5: 6, 5, 7, 6, 4). The scenario gain (18 → 13 deaths over 44 states, 13 differing outcomes) did not carry into games: the scenarios start inside fights already being lost, while over a game the choice of which fights to take and when to break off is a command choice, not a movement. Run everywhere on MAP03 (seeds 101–103, no baseline on these seeds): 0/3 with 6, 6 and 3 deaths.
 
-**Command rollouts (exp16): no command beats Laya's beyond the noise.** 209 fight states from the 25 s before a death (MAP02 seeds 3, 4; MAP03 seeds 3, 4; MAP04 seeds 107–109), the first command forced to each offered option, then 15 s of the unchanged stack (`doom/scenarios.py --commands`, `agent.py --force-first-command`; labels only, these runs fail the audit by design). Laya's own command: 71 deaths, mean loss 56.9. Forcing the same command again changes the death outcome in 43 of 207 states, so single rollouts are about a fifth noise. Best alternative `wait`: 57 deaths, loss 49.1, sign test on discordant deaths 34 vs 20 (p = 0.08); explore, attack, pickup and use_switch are level (p ≥ 0.5); retreat and look_back are worse. The table and conclusion are in `DOOM_WRITEUP.md`. Per the park rule, the results are written up there and MAP04 work stops.
+**Command rollouts (exp16): no command beats Laya's beyond the noise.** 209 fight states from the 25 s before a death (MAP02 seeds 3, 4; MAP03 seeds 3, 4; MAP04 seeds 107–109), the first command forced to each offered option, then 15 s of the unchanged stack (`doom/scenarios.py --commands`, `agent.py --force-first-command`; labels only, these runs fail the audit by design). Laya's own command: 71 deaths, mean loss 56.9. Forcing the same command again changes the death outcome in 43 of 207 states, so single rollouts are about a fifth noise. Best alternative `wait`: 57 deaths, loss 49.1, sign test on discordant deaths 34 vs 20 (p = 0.08); explore, attack, pickup and use_switch are level (p ≥ 0.5); retreat and look_back are worse. The table and conclusion are in `docs/WRITEUP.md`. Per the park rule, the results are written up there and MAP04 work stops.
 
 **Open competitors zero-shot on Doom questions (`doom/opendecider_check.py`, separate venv with `opendecider` 0.9.0).** OpenDecider-nano (Ettin 400M encoder, Apache-2.0) and OpenDecider-small (4B decoder, MLX 4-bit) answered the same Doom questions with no Doom training. Movement: 1,362 outcome-labelled fight states of the validation runs (MAP04 seed 109, MAP03 seed 4); regret is the best movement's score minus the chosen one's (lower is better). Weapon: 300 logged attack weapon questions from `cm1` with at least one gun that can hit.
 

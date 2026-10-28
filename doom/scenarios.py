@@ -62,6 +62,7 @@ def main():
     server_args = (rm.REPO / 'doom/doomlaya_args.txt').read_text().split()
     lock = threading.Lock()
     logs = rm.REPO / 'results/logs'
+    logs.mkdir(parents=True, exist_ok=True)
     for config in a.configs:
         jobs = [(run, state, name, command) for run, state, name in todo for command in a.commands
                 if (config, str(state), command) not in done]

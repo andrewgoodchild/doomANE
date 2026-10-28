@@ -14,7 +14,7 @@ The game loop must stay real time, so the LLM is asked in a background thread:
 
 Every System 2 question and answer is appended to $PLANNER_LOG with question="system2".
 
-Run from ext/doomLaya with an MLX server up (see docs/LAB_NOTEBOOK.md):
+Run from ext/doomLaya-dev with an MLX server up (see docs/LAB_NOTEBOOK.md):
   SYSTEM2_ENDPOINT=http://127.0.0.1:8011/v1/chat/completions .venv/bin/python ../../doom/system2.py <agent.py arguments>
 """
 import json

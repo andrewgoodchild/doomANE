@@ -9,35 +9,47 @@
 #   ext/doomLaya       clean doomLaya v0.3.1: the shared .venv, checkpoints/ and runs/
 #   ext/doomLaya-dev   a git worktree of the same commit with doom/patches/doomLaya-dev.patch applied;
 #                      .venv, checkpoints and runs are symlinks into ext/doomLaya
-# Re-running skips the steps that are already done.
+# Re-running skips the steps that are already done and resumes one that failed part way.
 set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd)
 cd "$repo"
-mkdir -p ext results/coreml
+mkdir -p ext results/coreml results/logs
 
 if [ ! -d ext/doomLaya ]; then
   git clone --branch v0.3.1 https://github.com/azalio/doomLaya.git ext/doomLaya
 fi
 cd ext/doomLaya
-if [ ! -x .venv/bin/python ]; then
-  uv venv --python 3.13
+if [ ! -f .venv/.doomane-ready ]; then
+  [ -x .venv/bin/python ] || uv venv --python 3.13
   uv pip install --python .venv/bin/python -r requirements-lock.txt
   uv pip install --python .venv/bin/python -r requirements-model.txt
   uv pip install --python .venv/bin/python coremltools==9.0
   # ViZDoom 1.3.1 overflows a 128-line array on Freedoom MAP03; doomLaya's script builds the fixed engine
   .venv/bin/python scripts/install_vizdoom_sector_fix.py
+  touch .venv/.doomane-ready
 fi
-if [ ! -f checkpoints/laya-doom-v031/question-heads.json ]; then
-  .venv/bin/hf download azalio/laya-doom-map03 --revision v0.3.1 --local-dir checkpoints/laya-doom-v031
+# About 13 GB; the repo's training-assets/ (another 10 GB) is not needed here. hf resumes a partial download.
+if [ ! -f checkpoints/laya-doom-v031/.doomane-ready ]; then
+  .venv/bin/hf download azalio/laya-doom-map03 --revision v0.3.1 --local-dir checkpoints/laya-doom-v031 \
+    --exclude 'training-assets/*'
+  touch checkpoints/laya-doom-v031/.doomane-ready
 fi
 mkdir -p runs
 
 cd "$repo"
-if [ ! -d ext/doomLaya-dev ]; then
-  git -C ext/doomLaya worktree add --detach ../doomLaya-dev v0.3.1
+[ -d ext/doomLaya-dev ] || git -C ext/doomLaya worktree add --detach ../doomLaya-dev v0.3.1
+if ! git -C ext/doomLaya-dev apply --reverse --check ../../doom/patches/doomLaya-dev.patch 2>/dev/null; then
   git -C ext/doomLaya-dev apply ../../doom/patches/doomLaya-dev.patch
-  for link in .venv checkpoints runs; do ln -s "../doomLaya/$link" "ext/doomLaya-dev/$link"; done
 fi
+for link in .venv checkpoints runs; do
+  [ -e "ext/doomLaya-dev/$link" ] || [ -L "ext/doomLaya-dev/$link" ] || ln -s "../doomLaya/$link" "ext/doomLaya-dev/$link"
+done
+# The trained movement residual (config combat_move1) shares the encoder and head weights of doomLaya's movement head.
+for part in model.safetensors encoder tokenizer; do
+  [ -e "results/doom_heads/laya-combat-movement-v1/$part" ] || [ -L "results/doom_heads/laya-combat-movement-v1/$part" ] ||
+    ln -s "../../../ext/doomLaya/checkpoints/laya-doom-v031/laya-v031-movement-numeric-v1/$part" \
+      "results/doom_heads/laya-combat-movement-v1/$part"
+done
 
 # Core ML: one encoder package per sequence length, merged into one multifunction package, then the heads.
 cd ext/doomLaya
@@ -47,7 +59,7 @@ if [ ! -d "$repo/results/coreml/doomlaya_enc_fp16.mlpackage" ]; then
   done
   .venv/bin/python ../../doom/merge_doom_encoder.py --delete-sources
 fi
-.venv/bin/python ../../doom/export_doom_heads.py
+.venv/bin/python ../../doom/export_doom_heads.py --missing
 
 cd "$repo/ext/doomLaya-dev"
 .venv/bin/python -m unittest discover -s tests -q

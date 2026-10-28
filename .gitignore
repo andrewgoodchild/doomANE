@@ -16,5 +16,5 @@ results/coreml/
 results/logs/
 results/doom/video/
 results/doom_heads/*/model.safetensors
-results/doom_heads/*/encoder/
-results/doom_heads/*/tokenizer/
+results/doom_heads/*/encoder
+results/doom_heads/*/tokenizer

@@ -23,7 +23,7 @@ answer narrows the 2 Hz command question to attack, retreat, pickup of that item
 
 Every objective and fight decision is appended to $PLANNER_LOG (one JSON line each).
 
-Run instead of agent.py, from ext/doomLaya:
+Run instead of agent.py, from ext/doomLaya-dev:
   .venv/bin/python ../../doom/planner.py <agent.py arguments>
 """
 import copy

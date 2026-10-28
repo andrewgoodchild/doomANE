@@ -1,6 +1,6 @@
 """Repeat doomLaya maps across seeds and server configurations to measure completion rates.
 
-Run from ext/doomLaya with its venv:
+Run from ext/doomLaya-dev with its venv:
   .venv/bin/python ../../doom/repeat_map.py --maps MAP03 MAP01 --seeds 54 1 2 3 --configs fast commit
 Each configuration starts its own ane_doomlaya.py server and plays every map and seed on it;
 results go to results/doom/repeat_<map>.json, one file per map.
@@ -199,6 +199,7 @@ def main():
         report['configs'] = {**report.get('configs', {}), **{c: CONFIGS[c] for c in a.configs}}
         reports[game_map] = (out, report)
     logs = REPO / 'results/logs'
+    logs.mkdir(parents=True, exist_ok=True)
     lock = threading.Lock()  # report files and RESULT lines, shared by parallel games
 
     def play(config, game_map, seed, port, device='ane'):

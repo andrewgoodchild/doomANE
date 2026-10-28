@@ -1,6 +1,6 @@
 """Profile doomLaya decisions in-process by replaying recorded request packets.
 
-Run from ext/doomLaya with its venv:
+Run from ext/doomLaya-dev with its venv:
 
     .venv/bin/python ../../doom/profile_doomlaya.py --encoder ane --decisions RUN/decisions.jsonl \\
         --n 40 [--cprofile out.prof] -- $(cat ../../doom/doomlaya_args.txt)

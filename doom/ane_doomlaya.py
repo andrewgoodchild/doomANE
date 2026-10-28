@@ -2,7 +2,7 @@
 
 Run with doomLaya's own environment from its repo root (it pins laya 0.3.4 / transformers 4.57):
 
-    cd ext/doomLaya
+    cd ext/doomLaya-dev
     .venv/bin/python ../../doom/ane_doomlaya.py --encoder ane  [serve_doom_laya.py arguments ...]
     .venv/bin/python ../../doom/ane_doomlaya.py --encoder record --record-file lengths.jsonl [...]
     .venv/bin/python ../../doom/ane_doomlaya.py --encoder torch [...]      # unmodified reference

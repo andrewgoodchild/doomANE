@@ -110,6 +110,10 @@ def reference(sd, d, hidden, mask, qtype):
         return m.scorer(h).squeeze(-1), h[:, 0]
 
 
+def package(sha):
+    return ROOT / "results" / "coreml" / f"doomlaya_head_{sha}_fp16.mlpackage"
+
+
 def export(path, workdir):
     import coremltools as ct
     sd = head_state(path)
@@ -154,7 +158,7 @@ def export(path, workdir):
     for name, f in funcs.items():
         desc.add_function(str(f), src_function_name="main", target_function_name=name)
     desc.default_function_name = f"L{LENGTHS[-1]}"
-    out = ROOT / "results" / "coreml" / f"doomlaya_head_{sha}_fp16.mlpackage"
+    out = package(sha)
     if out.exists():
         shutil.rmtree(out)
     ct.utils.save_multifunction(desc, str(out))
@@ -164,12 +168,15 @@ def export(path, workdir):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--missing", action="store_true", help="skip heads whose package already exists")
     args = ap.parse_args()
     reports = []
     out = ROOT / "results" / "doomlaya_heads.json"
     old = json.loads(out.read_text()) if out.exists() else []
     for path in checkpoints():
         if args.only and path.name not in args.only:
+            continue
+        if args.missing and package(head_digest(head_state(path))).exists():
             continue
         with tempfile.TemporaryDirectory() as tmp:
             reports.append(export(path, Path(tmp)))

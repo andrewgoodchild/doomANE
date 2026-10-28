@@ -1,10 +1,15 @@
 """Zero-shot OpenDecider on two Doom checks, against Laya's numbers on the same rows.
 1. Movement: regret on the outcome-labelled fight rollouts (validation runs of laya-combat-movement-v1).
-2. Weapon: share of attack weapon questions answered with a weapon that cannot hit, on logged questions."""
+2. Weapon: share of attack weapon questions answered with a weapon that cannot hit, on logged questions.
+
+Needs the `opendecider` package, which scripts/setup.sh does not install. Run from ext/doomLaya-dev:
+    .venv/bin/python ../../doom/opendecider_check.py [MODEL] [RUN_GLOB]
+RUN_GLOB selects the runs whose weapon questions are replayed (default: the cm1 batch in runs/)."""
 import collections, glob, json, random, sys, time
 from opendecider import load
 
 MODEL = sys.argv[1] if len(sys.argv) > 1 else 'manjunathshiva/opendecider-nano'
+RUN_GLOB = sys.argv[2] if len(sys.argv) > 2 else 'runs/2026*-cm1-*'
 REPO = str(__import__('pathlib').Path(__file__).resolve().parents[1]) + '/'
 VALID = {'20261025_080701_182035_repeat-planner_ext_safe-fight1-map04-seed109',
          '20261025_094736_087794_repeat-planner_ext_safe-fight1-map03-seed4'}
@@ -36,7 +41,7 @@ print('  Laya (same rows): doom-trained head 2.236, recorded in game 2.153, outc
 # Weapon questions from recent games (current wording), with Laya's logged answer.
 random.seed(0)
 qs = []
-for d in glob.glob(REPO + 'ext/snap/exp15/ext/doomLaya/runs/2026*cm1-map04*'):
+for d in sorted(glob.glob(RUN_GLOB)):
     for line in open(d + '/decisions.jsonl'):
         x = json.loads(line)
         q = x['packet']['questions'].get('weapon')

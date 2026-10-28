@@ -1,8 +1,8 @@
 # doomANE
 
 **A 421M decision model plays Freedoom in real time, with every forward pass on the Apple Neural Engine.**
-It finishes the first three maps, finds the whole route of a fourth map it was never tuned on, and
-then dies in the fights. This repository has the code, the data, and an honest account of what
+It finishes the first three maps and, at skill 1, the fourth; at skill 3 it finds the fourth map's whole
+route and then dies in the fights. This repository has the code, the data, and an honest account of what
 helped and what did not.
 
 ![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-Neural%20Engine-555?logo=apple)
@@ -13,7 +13,7 @@ helped and what did not.
 
 ![Laya fighting through Freedoom MAP03 on the Neural Engine](assets/hero-map03.gif)
 
-*Freedoom MAP03, skill 3, real time: the fastest win of the project (319 s, no deaths). The panel shows
+*Freedoom MAP03, skill 3, real time: a win with no deaths in 319 s. The panel shows
 the command the model chose, its probability for every command, the weapon and movement it picked, and
 the decision latency. Nothing on the panel is chosen by code.*
 
@@ -21,15 +21,15 @@ the decision latency. Nothing on the panel is chosen by code.*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/completions-dark.svg">
-  <img alt="Completion rates: MAP01 10/10, MAP02 8/10, MAP03 13/25, MAP04 3/3 at skill 1 but 0/76 at skill 3, held-out maps 0/18" src="assets/completions-light.svg" width="760">
+  <img alt="Completion rates: MAP01 10/10, MAP02 8/10, MAP03 4/10, MAP04 3/3 at skill 1 but 0/79 at skill 3, held-out maps 0/18" src="assets/completions-light.svg" width="760">
 </picture>
 
 | | |
 |---|---|
-| **Speed** | The whole decision (encoder and question heads) runs on the Neural Engine: a median of about 110–140 ms per decision in play, against about 420 ms with only the encoder there. Real time holds at 35 tics per second, with 7 games at once. |
-| **Maps** | MAP01 about 10/10, MAP02 8/10, MAP03 about 50 %, at skill 3, in real time, with every death restarting the map from a pistol start. |
-| **A new map** | MAP04 was not used in development until 2026-10-23. Generic route rules (a table of Doom's linedef specials, lifts, crushers, headroom, touch-range pickups) let the bot find its whole route: **3/3 at skill 1**. At skill 3 it was **0/76**: the route takes 500–700 s, and one death after the keys ends the run. |
-| **Held-out maps** | 0/18 on six held-out maps, the same as the doomLaya v0.3.1 we started from (0/18). |
+| **Speed** | The whole decision (encoder and question heads) runs on the Neural Engine: a median of about 110–140 ms per decision in play, against about 420 ms with only the encoder there. Real time holds at 35 tics per second with 2 games on the ANE, and with 7 at once when 5 of them use identical GPU servers. |
+| **Maps** | In one batch (exec5) at skill 3, in real time, with every death restarting the map from a pistol start: MAP01 10/10, MAP02 8/10, MAP03 4/10. MAP03 is noisy: 13/25 pooled over planner v6 batches, 16/51 over the later stacks. |
+| **MAP04** | MAP04 was held out until a first look on 2026-10-22, and its failures then drove the route fixes of 2026-10-23 to 25, so it is a development map. Generic route rules (a table of Doom's linedef specials, lifts, crushers, headroom, touch-range pickups) let the bot find its whole route: **3/3 at skill 1** (1 game on an ANE server, 2 on GPU servers). At skill 3 it was **0/79** over 19 batches: the route takes 500–700 s, and one death after the keys ends the run. |
+| **Held-out maps** | 0/18 on six held-out maps, the same as the doomLaya v0.3.1 we started from (0/18). This was before the route rules, which have not been tried on a held-out map. |
 | **Where it stopped** | Fighting. Every lever on the decision side was tested and came up flat (see below). |
 
 The full story is in [docs/WRITEUP.md](docs/WRITEUP.md), and every batch, table and dead end is in the
@@ -59,7 +59,8 @@ flowchart LR
   what-ifs of what each opens two steps ahead. Laya picks one through the same API, only when something
   changes.
 - **Route knowledge is generic.** What every line does comes from a table of Doom 2's linedef specials
-  taken from the engine's rules. No map name, line number or coordinate appears in the code.
+  taken from the engine's rules. No map name, line number or coordinate is used in the code's logic
+  (some comments name the map where a problem was found).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/latency-dark.svg">
@@ -68,8 +69,8 @@ flowchart LR
 
 ## What we learned
 
-1. **Speed is the easy part.** A 421M encoder on the ANE answers in real time. The ANE is busy only a
-   few percent of the time; most of the cost of a decision is on the CPU.
+1. **Speed is the easy part.** A 421M encoder on the ANE answers in real time. A game asks about two
+   decisions a second, so a server is busy only about a quarter of the time.
 2. **Single runs mislead.** One different decision sends a run down another path: the same seed gave 0,
    6 and 4 deaths on repeats, and variants that differed in 2 of 2,206 decisions swapped a win for a
    timeout. Compare variants on several seeds in the same session, or on paired replays.
@@ -78,11 +79,13 @@ flowchart LR
    130 s. The heads were trained on one wording, so test a new one offline before playing it.
 4. **The numeric residuals often decide, not the language model.** A small MLP on top of Laya changes the
    command in 21–50 % of decisions, and once looped the bot for ten minutes between switches.
-5. **Route knowledge transfers; survival does not.** Generic rules found MAP04's route with nothing
-   map-specific in the code. At skill 3 the bot needed close to zero deaths, and did not get there.
+5. **Generic route rules work; survival does not.** Generic rules found MAP04's whole route with nothing
+   map-specific in the code's logic, though MAP04's failures shaped those rules, and they are untested on
+   held-out maps. At skill 3 the bot needed close to zero deaths, and did not get there.
 6. **The decision layer is not where the fights are lost.** Replaying saved states 10–25 s before deaths:
-   - a movement head trained on 7,056 rollout outcomes beat the original on validation (regret 1.92 vs
-     2.24) and in short scenarios (18 → 13 deaths), but not in full games;
+   - a movement head trained on rollout outcomes from 7,056 states beat the original on validation
+     (regret 1.92 at its best epoch, chosen on that set, vs 2.24) and in short scenarios from the same
+     runs (18 → 13 deaths, not significant: 9 vs 4 differing states), but not in full games;
    - forcing each alternative command showed none beating Laya's beyond the noise: the same command
      replayed changes the outcome in 21 % of states;
    - Qwen 8B and 27B as the planner did no better than Laya;
@@ -100,7 +103,7 @@ slowly), macOS with Xcode command line tools, [uv](https://docs.astral.sh/uv/), 
 bundle, 2.3 GB of Core ML packages, 1 GB of Python environment.
 
 ```bash
-git clone <this repository> doomANE && cd doomANE
+git clone https://github.com/andrewgoodchild/doomANE.git && cd doomANE
 scripts/setup.sh        # doomLaya v0.3.1 + our patch, venv, patched ViZDoom, checkpoints, Core ML export, tests
 ```
 
@@ -119,14 +122,23 @@ The run directory (`ext/doomLaya/runs/<time>_repeat-...`) holds `video.mp4` with
 
 | Task | Command (from `ext/doomLaya-dev`) |
 |---|---|
-| Several seeds, several games at once | `repeat_map.py --maps MAP03 --seeds 1 2 3 4 --configs planner_ext_safe --parallel 4 --ane-servers 2` |
-| Short scenarios from saved fight states (runs played with `--extra-flags='--fight-states'`) | `../../doom/scenarios.py --runs runs/<run> --configs planner_ext_safe --seconds 15 --out out.jsonl` |
-| Movement rollouts for training labels | `../../doom/fight_rollouts.py runs/<run> --before-death 10 --out labels.jsonl`, then `training/finetune_combat_movement.py` |
-| Static route check of a map | `../../doom/route_solver.py MAP04 --extended --diagnose` |
-| Freeze the stack for an evaluation | `../../doom/snapshot_stack.sh <name>` (from the repository root) |
+| Several seeds, several games at once | `.venv/bin/python ../../doom/repeat_map.py --maps MAP03 --seeds 1 2 3 4 --configs planner_ext_safe --parallel 4 --ane-servers 2` |
+| Short scenarios from saved fight states (runs played with `--extra-flags='--fight-states'`) | `.venv/bin/python ../../doom/scenarios.py --runs runs/<run> --configs planner_ext_safe --seconds 15 --out out.jsonl` |
+| Movement rollouts for training labels | `.venv/bin/python ../../doom/fight_rollouts.py runs/<run> --before-death 10 --out labels.jsonl`, then `.venv/bin/python training/finetune_combat_movement.py` |
+| Static route check of a map | `.venv/bin/python ../../doom/route_solver.py MAP04 --extended --diagnose` |
+| Freeze the stack for an evaluation | `doom/snapshot_stack.sh <name>` (from the repository root) |
 
-Core ML holds the ANE models of two processes at most; with `--parallel` above 2, the other servers run the
-same model on the GPU (identical answers on 40 of 40 checks). Reported results use ANE servers only.
+Always pass `--configs`: without it `repeat_map.py` plays every config, including the `system2*` ones, which
+need a local MLX server (`uv tool install mlx-lm`). Core ML holds the ANE models of two processes at most;
+with `--parallel` above 2, the other servers run the same model on the GPU (identical answers on 40 of 40
+checks). Game results are from ANE servers unless marked; the scenarios and rollouts used GPU servers.
+
+**Reproducing exact numbers.** `scripts/setup.sh` builds the stack as it stood at the end (2026-10-25).
+Earlier batches ran on earlier states of the code: the MAP01–03 batches up to exec6 ran in `ext/doomLaya`
+with the executor changes of `doom/patches/doomLaya-executor-fixes.patch` (rockets held inside 4 m, later
+5.5 m), and later batches on intermediate states of `doomLaya-dev.patch`. Each run directory keeps the
+exact source it ran (`source/` and the hashes in `config.json`); the run directories themselves (videos
+included) are not in this repository.
 
 ## Repository layout
 
@@ -138,6 +150,8 @@ same model on the GPU (identical answers on 40 of 40 checks). Reported results u
 | `doom/repeat_map.py`, `doom/scenarios.py`, `doom/fight_rollouts.py` | Batches of games, scenarios from saved states, outcome rollouts |
 | `doom/route_solver.py`, `doom/oblige_maps.py`, `doom/map_split.json` | Static route checks, generated Obsidian maps, the development / held-out split |
 | `doom/patches/doomLaya-dev.patch` | Everything we changed in doomLaya v0.3.1: route rules, executor fixes, combat facts, tests |
+| `doom/patches/doomLaya-executor-fixes.patch` | The earlier executor changes (fire gate, rocket distance) the MAP01–03 batches up to exec6 ran with |
+| `doom/play.py`, `doom/realtime.py`, `benchmarks/client.py` | The first day's baseline on ViZDoom scenarios (`results/doom/basic_*`, `defend_the_center_*`, `health_gathering_*`, `realtime_*`); they need a separate Laya server and are kept for the record |
 | `coreml_cache.py` | Compile each Core ML package once (`MLModel(path)` leaks a compiled copy per load) |
 | `results/doom/` | Every batch's results (`repeat_<map>_<batch>.json`), scenarios and rollouts |
 | `results/doom_heads/` | Outcome labels (`fight-rollouts-v1.jsonl`) and the trained movement residual |
@@ -151,7 +165,27 @@ same model on the GPU (identical answers on 40 of 40 checks). Reported results u
 - **Real time:** wall and game time agree within 5 %.
 - **Held-out maps** (odd Freedoom maps from MAP05, MAP31–32, and an Obsidian set) are played only by a
   frozen snapshot, and their results are never used for fixes.
-- **No hosted model** sees game states or produces training data. Labels come from the game itself.
+- **No hosted model** is in the decision loop or produces training data. Labels come from game outcomes,
+  except the `memory` config's command residual, which was trained on a hand-written rule (take a
+  reachable key when no enemy is in view).
+
+Where code still decides, and where we broke a rule:
+
+- **Crusher safety** (`--crusher-safety`, in `planner_ext_safe`): when a crusher is closing on the player,
+  the executor moves it out from under, or brakes short, whatever movement the model chose, and the
+  authority audit accepts those ticks only with that flag on. A motor reflex, like a hand pulled from a
+  stove, but code-chosen movement all the same.
+- **Rocket gate:** the executor does not fire the rocket launcher at a target closer than 5.5 m (4 m before
+  2026-10-25), and the weapon question then says the rocket launcher cannot hit.
+- **Item options:** while it pursues an objective, the planner offers keys, the objective's own item, new
+  weapons within 15 m, health when below 50 and other items within 6 m, and sets aside for 60 s an item it
+  did not get closer to in 15 s. Code thus decides which items are
+  worth offering; the model chooses among them.
+- **Commitment** (configs `commit`, `resume*`, MAP01–03 batches of 2026-10-19 only): the server could keep
+  Laya's previous command or target over a new one within a margin. The client sees the kept answer as
+  the model's, so the audit cannot see these overrides. The headline batches do not use these configs.
+- **MAP04** was the held-out map of the first held-out look (holdout1, 2026-10-22), and its failures were
+  then used for fixes. From 2026-10-23 it is a development map, and the held-out set is MAP05 onwards.
 
 ## Limitations
 
@@ -176,6 +210,7 @@ same model on the GPU (identical answers on 40 of 40 checks). Reported results u
 ## Credits and licence
 
 Apache-2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). Built on doomLaya and Laya (Apache-2.0),
-ModernBERT (Apache-2.0), ViZDoom (MIT) and Freedoom (BSD-3-Clause); none of them is bundled. This is an
+ModernBERT (Apache-2.0), ViZDoom (MIT) and Freedoom (BSD-3-Clause). None of their code or weights is
+bundled; the animation shows Freedoom graphics (see [LICENSES/Freedoom.txt](LICENSES/Freedoom.txt)). This is an
 independent experiment, not an official Laya, doomLaya or Jev release. To cite it, see
 [CITATION.cff](CITATION.cff).

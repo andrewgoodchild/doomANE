@@ -17,7 +17,7 @@ outcome supplies:
              no if the switch paid off within 10 s (an item, key or door gained) and the old
              target was not chosen again.
 
-Run from ext/doomLaya:
+Run from ext/doomLaya-dev:
   .venv/bin/python ../../doom/eval_questions.py --endpoint http://127.0.0.1:8004/predict --per-class 120
 Writes results/doom/question_eval.json.
 """

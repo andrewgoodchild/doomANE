@@ -1,6 +1,7 @@
 """Write the README charts as light and dark SVGs in assets/ (no dependencies).
 
-The numbers are copied from docs/LAB_NOTEBOOK.md; each row names its batch there.
+The numbers are counted from results/doom/ (the runs of the named batch with config planner, or planner_ext_safe
+for MAP04 skill 1) and match docs/LAB_NOTEBOOK.md.
     python3 scripts/make_charts.py
 """
 from pathlib import Path
@@ -12,13 +13,13 @@ THEMES = {
 }
 FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 
-COMPLETIONS = [  # label, note, completed, runs
+COMPLETIONS = [  # label, note, completed, runs (results/doom/repeat_<map>_<batch>.json)
     ('MAP01', 'skill 3, exec5', 10, 10),
     ('MAP02', 'skill 3, exec5', 8, 10),
-    ('MAP03', 'skill 3, planner v6 pooled', 13, 25),
-    ('MAP04', 'skill 1', 3, 3),
-    ('MAP04', 'skill 3, all batches', 0, 76),
-    ('Held-out MAP05–15', 'skill 3, frozen stack', 0, 18),
+    ('MAP03', 'skill 3, exec5', 4, 10),
+    ('MAP04', 'skill 1, skill1 (2 of 3 on GPU)', 3, 3),
+    ('MAP04', 'skill 3, all 19 batches', 0, 79),
+    ('Held-out MAP05–15', 'skill 3, heldout1, frozen', 0, 18),
 ]
 LATENCY = [  # label, ms per decision (in-process replay of 40 MAP03 packets)
     ('Encoder on ANE, heads on CPU', 612),
@@ -67,7 +68,7 @@ def main():
     for theme in THEMES:
         (OUT / f'completions-{theme}.svg').write_text(bars(
             rate, 'Maps completed, real time, every death restarts the map',
-            'Share of valid, authority-checked runs that reached the exit (20 min budget)', '%', 100, theme,
+            'Runs that reached the exit; budget 3 min for MAP01, 30 min for MAP02, 20 min otherwise', '%', 100, theme,
             lambda r: f'{r[2]}/{r[3]}'))
         (OUT / f'latency-{theme}.svg').write_text(bars(
             lat, 'Milliseconds per decision, M5 Max', 'Replay of 40 recorded MAP03 packets, one process; lower is faster',
