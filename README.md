@@ -19,10 +19,8 @@ the decision latency. Nothing on the panel is chosen by code.*
 
 ## Results in short
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/completions-dark.svg">
-  <img alt="Completion rates: MAP01 10/10, MAP02 8/10, MAP03 4/10, MAP04 3/3 at skill 1 but 0/79 at skill 3, held-out maps 0/18" src="assets/completions-light.svg" width="760">
-</picture>
+![Completion rates: MAP01 10/10, MAP02 8/10, MAP03 4/10, MAP04 3/3 at skill 1 but 0/79 at skill 3, held-out maps 0/18](assets/completions-light.svg#gh-light-mode-only)
+![Completion rates: MAP01 10/10, MAP02 8/10, MAP03 4/10, MAP04 3/3 at skill 1 but 0/79 at skill 3, held-out maps 0/18](assets/completions-dark.svg#gh-dark-mode-only)
 
 | | |
 |---|---|
@@ -62,10 +60,8 @@ flowchart LR
   taken from the engine's rules. No map name, line number or coordinate is used in the code's logic
   (some comments name the map where a problem was found).
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/latency-dark.svg">
-  <img alt="Milliseconds per decision: 612 with the encoder on the ANE, 276 with the heads too, 206 when one-option questions are skipped" src="assets/latency-light.svg" width="760">
-</picture>
+![Milliseconds per decision: 612 with the encoder on the ANE, 276 with the heads too, 206 when one-option questions are skipped](assets/latency-light.svg#gh-light-mode-only)
+![Milliseconds per decision: 612 with the encoder on the ANE, 276 with the heads too, 206 when one-option questions are skipped](assets/latency-dark.svg#gh-dark-mode-only)
 
 ## What we learned
 
