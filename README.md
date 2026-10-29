@@ -27,8 +27,9 @@ the decision latency. Nothing on the panel is chosen by code.*
 |---|---|
 | **Speed** | The whole decision (encoder and question heads) runs on the Neural Engine: a median of about 110–140 ms per decision in play, against about 420 ms with only the encoder there. Real time holds at 35 tics per second with 2 games on the ANE, and with 7 at once when 5 of them use identical GPU servers. |
 | **Maps** | In one batch (exec5) at skill 3, in real time, with every death restarting the map from a pistol start: MAP01 10/10, MAP02 8/10, MAP03 4/10. MAP03 is noisy: 13/25 pooled over planner v6 batches, 16/51 over the later stacks. |
-| **MAP04** | MAP04 was held out until a first look on 2026-10-22, and its failures then drove the route fixes of 2026-10-23 to 25, so it is a development map. Generic route rules (a table of Doom's linedef specials, lifts, crushers, headroom, touch-range pickups) let the bot find its whole route: **3/3 at skill 1** (1 game on an ANE server, 2 on GPU servers). At skill 3 it was **0/79** over 19 batches: the route takes 500–700 s, and one death after the keys ends the run. |
-| **Held-out maps** | 0/18 on six held-out maps, the same as the doomLaya v0.3.1 we started from (0/18). This was before the route rules, which have not been tried on a held-out map. |
+| **MAP04** | MAP04 was held out until a first look on 2026-10-22, and its failures then drove the route fixes of 2026-10-23 to 25, so it is a development map. Generic route rules (a table of Doom's linedef specials, lifts, crushers, headroom, touch-range pickups) let the bot find its whole route: **3/3 at skill 1** (1 game on an ANE server, 2 on GPU servers), and once more inside a campaign on an ANE server. At skill 3 it was **0/79** over 19 batches: the route takes 500–700 s, and one death after the keys ends the run. |
+| **Held-out maps** | 0/18 on six held-out maps, the same as the doomLaya v0.3.1 we started from (0/18). With the route rules, from a frozen snapshot on new seeds (eval2): 0/18 again, with as many keys and doors as before, so the rules did not transfer. MAP11 and MAP15 lost real time in all six games there, which makes those games invalid. |
+| **Campaigns** | One hour from MAP01, every map from a pistol start (eval2): at skill 3 the bot reached MAP03 and MAP04; at skill 1 MAP03 and MAP05, with no deaths on the way. |
 | **Where it stopped** | Fighting. Every lever on the decision side was tested and came up flat (see below). |
 
 The full story is in [docs/WRITEUP.md](docs/WRITEUP.md), and every batch, table and dead end is in the
@@ -124,8 +125,8 @@ literature behind it and the variants that did not help are in
 4. **The numeric residuals often decide, not the language model.** A small MLP on top of Laya changes the
    command in 21–50 % of decisions, and once looped the bot for ten minutes between switches.
 5. **Generic route rules work; survival does not.** Generic rules found MAP04's whole route with nothing
-   map-specific in the code's logic, though MAP04's failures shaped those rules, and they are untested on
-   held-out maps. At skill 3 the bot needed close to zero deaths, and did not get there.
+   map-specific in the code's logic, though MAP04's failures shaped those rules, and on six held-out maps
+   they gave no measurable gain (eval2). At skill 3 the bot needed close to zero deaths, and did not get there.
 6. **The decision layer is not where the fights are lost.** Replaying saved states 10–25 s before deaths:
    - a movement head trained on rollout outcomes from 7,056 states beat the original on validation
      (regret 1.92 at its best epoch, chosen on that set, vs 2.24) and in short scenarios from the same
@@ -234,7 +235,9 @@ Where code still decides, and where we broke a rule:
 
 - The state is built from engine internals, not pixels: perception is perfect, and the route rules know
   the whole map, like a full automap that also says what every line does.
-- Most results are from development seeds and maps; the held-out evaluation found no completions.
+- Most results are from development seeds and maps; two held-out evaluations found no completions.
+- The second held-out evaluation and the campaigns (eval2) ran on one ANE server, one game at a time;
+  the stack lost real time on MAP11 and MAP15, so those maps have no valid held-out result.
 - The bot does not use jumping or crouching, and aims vertically automatically (ViZDoom's default).
 - Every number is from one machine (an Apple Silicon Mac, macOS 27).
 

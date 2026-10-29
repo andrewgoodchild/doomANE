@@ -528,3 +528,51 @@ unless stated. Nothing in these runs is used for fixes.
   start (the engine starts a new episode per map, so inventory is not carried as in a real campaign).
   Skill 3, seeds 301–302: the expected end is MAP04, from 0/79. Skill 1, seeds 303–304: MAP04 went 3/3
   at skill 1, so this measures how far the stack gets past it; maps from MAP05 on are held-out maps.
+
+### eval2 results: no held-out completion, MAP04 at skill 1 inside a campaign (2026-10-29)
+
+Played as pre-registered from `ext/snap/eval2`, but on one ANE server, one game at a time: a second
+server could no longer load all its models on this day (Neural Engine capacity taken by another
+process), so 22 games took about 11 hours. Every game passed the authority audit.
+
+**Campaigns** (`results/doom/repeat_campaign-map01_skill{3,1}.json`; time is game time at the exit,
+deaths per map):
+
+| Skill | Seed | Maps finished | Per map | Ended on |
+|---|---|---|---|---|
+| 3 | 301 | 2 | MAP01 192 s, 0 deaths; MAP02 2401 s, 12 deaths | MAP03, 11 deaths |
+| 3 | 302 | 3 | MAP01 149 s, 0; MAP02 1307 s, 8; MAP03 1880 s, 3 | MAP04, 9 deaths |
+| 1 | 303 | 4 | MAP01 107 s, 0; MAP02 515 s, 0; MAP03 829 s, 0; MAP04 1413 s, 0 | MAP05, 0 deaths |
+| 1 | 304 | 2 | MAP01 162 s, 0; MAP02 623 s, 0 | MAP03, 0 deaths |
+
+- Skill 3 ended where expected: MAP04 at best, reached once, with 9 deaths in the 1720 s left.
+- Skill 1, seed 303 finished MAP04 inside a campaign on an ANE server, with no deaths on any map, then
+  spent 2187 s on held-out MAP05 without finishing it. Seed 304 spent about 3000 s alive on MAP03
+  without finishing it: with no deaths, what stopped it there was not combat.
+- Every map started from a pistol start, so MAP02–05 were played without the weapons found earlier.
+
+**heldout2** (`results/doom/repeat_map{05..15}_heldout2.json`; columns as in heldout1, cells are
+4 m squares visited):
+
+| Map | Valid | Deaths/run | Kills/run | Doors opened/run | Cells visited/run | Keys per run |
+|---|---|---|---|---|---|---|
+| MAP05 | 3/3 | 2.7 | 61 | 22.7 | 144 | blue+yellow, –, blue+yellow |
+| MAP07 | 3/3 | 21.0 | 321 | 56.3 | 127 | red, –, – |
+| MAP09 | 3/3 | 2.3 | 59 | 27.3 | 77 | blue, –, – |
+| MAP11 | **0/3** | 23.7 | 278 | 27.7 | 192 | – |
+| MAP13 | 3/3 | 27.7 | 402 | 28.7 | 128 | –, –, blue |
+| MAP15 | **0/3** | 2.3 | 20 | 7.0 | 38 | – |
+
+- **No completion: 0/18**, and 0/12 among valid games. Over all 18 games there were 7 keys and 509
+  doors, against 8 keys and 496 doors for the heldout1 stack. By the pre-registered rule this is **no
+  gain: the generic route rules did not transfer** to these maps in a measurable way. MAP04 shaped them,
+  and on these six maps they gave no measurable help.
+- **MAP11 and MAP15 did not sustain real time** (wall 1943–2098 s and 1555–1721 s for 1200 s of game),
+  so those six games are invalid and the two maps have no result. In heldout1 the stack of 2026-10-23
+  kept real time on MAP11 (3/3 valid) and on MAP15 in 2 of 3 games, so the later stack is slower on
+  some maps. Server latency was normal (median about 130 ms), so the time goes in the agent loop. A
+  cause can be looked for only on development maps; these games are not used for it.
+- On MAP09, seeds 205 and 206 ended with 7 kills and no deaths. These runs are not inspected.
+
+So after eval2 the summary stands: the stack completes MAP01–03 most of the time and MAP04 only at
+skill 1, and nothing it learned on the development maps finishes a held-out map.

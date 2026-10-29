@@ -35,6 +35,8 @@ executes. The model must choose; code may not.
 | MAP03 | 4/10 (exec5); about 30–50 % | 13/25 pooled for planner v6; 16/51 over the later stacks; 1/3 in melee1 |
 | MAP04 (held out until 2026-10-22, development since 2026-10-23) | **0/79 at skill 3; 3/3 at skill 1** | route works end to end; deaths end the run; 2 of the 3 skill-1 games ran on GPU servers |
 | Held-out MAP05–15 (heldout1) | 0/18, as is clean doomLaya v0.3.1 (0/18) | nobody gets past the first key or two; played before the generic route rules |
+| Held-out MAP05–15 (heldout2, 2026-10-29) | 0/18 (0/12 valid) | with the route rules; 7 keys and 509 doors against heldout1's 8 and 496; MAP11 and MAP15 lost real time (invalid) |
+| Campaign from MAP01, 1 h (2026-10-29) | skill 3: reached MAP03, MAP04; skill 1: MAP05, MAP03 | pistol start on every map; at skill 1 MAP01–04 with no deaths |
 
 Route knowledge, measured statically with `doom/route_solver.py` (keys, generic linedef specials, lifts
 both ways, no monsters): 12 of 17 Freedoom development maps and 8 of 10 Obsidian development maps solve
@@ -101,8 +103,8 @@ about 2 decisions per second with two subrequests each; a server is busy about a
    "Shots left: N"; melee options listing ammo; listing melee first. The heads were trained on one
    wording; changing it is a distribution shift, so test it offline before playing.
 4. **Generic route rules work, combat survival is the wall.** With generic rules the bot finds MAP04's
-   route without anything map-specific in the code's logic. Whether the rules transfer is open: MAP04's
-   failures shaped them, and no held-out map has been played with them. At skill 3, a MAP04 game needs about zero deaths:
+   route without anything map-specific in the code's logic. They did not transfer: on six held-out maps
+   they gave no more keys or doors than before (heldout2, 0/18). At skill 3, a MAP04 game needs about zero deaths:
    the route takes 500–700 s, and each death restarts it.
 5. **Development gains did not transfer to held-out maps.** Our stack and clean doomLaya v0.3.1 were
    level on six held-out maps (0/18 each). Keep a held-out set from the start and play it only with a
