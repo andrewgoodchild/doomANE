@@ -613,3 +613,25 @@ Maps from MAP05 on are held-out maps, and nothing in these runs is used for fixe
   anything else is reported as it comes out.
 - The headline would be a skill-3 MAP04 completion, which has not happened in 79 single-map runs and 2
   campaigns.
+
+### eval3 results: mixed, within the noise of 2 seeds (2026-10-30)
+
+All four games are valid, pass the authority audit and carried the inventory at every exit with no
+mismatch (`results/doom/repeat_campaign-map01_carry-skill{3,1}.json`).
+
+| Skill | Seed | eval2 (pistol start), maps finished | eval3 (carry-over), maps finished | eval3 per map | Ended on |
+|---|---|---|---|---|---|
+| 3 | 301 | 2 | 2 | MAP01 258 s, 0 deaths; MAP02 3337 s, 20 | MAP03, 2 deaths |
+| 3 | 302 | 3 | 1 | MAP01 161 s, 0 | MAP02, 24 deaths |
+| 1 | 303 | 4 | 4 | MAP01 110 s, 0; MAP02 542 s, 0; MAP03 986 s, 0; MAP04 1973 s, 0 | MAP05, 0 deaths |
+| 1 | 304 | 2 | 4 | MAP01 155 s, 0; MAP02 505 s, 0; MAP03 856 s, 0; MAP04 1874 s, 0 | MAP05, 0 deaths |
+
+- By the pre-registered reading this is neither "helps" nor "no difference": skill 3 finished 3 maps
+  against 5, skill 1 finished 8 against 6.
+- **Skill 3:** carry-over did not help where the bot dies. A death restarts the map from a pistol start,
+  so the carried inventory lasts only for the first life on each map. On MAP02 that life ended early in
+  both games (20 and 24 deaths, against 12 and 8 in eval2).
+- **Skill 1:** both games finished MAP01–04 with no deaths and reached held-out MAP05; seed 304 got past
+  the MAP03 stall of eval2. Without deaths the carried weapons stay for the whole campaign, but a single
+  differing decision also changes a game, so one seed going from stuck to through is not evidence on its own.
+- No skill-3 MAP04 completion: none in 79 single-map runs and 4 campaigns.

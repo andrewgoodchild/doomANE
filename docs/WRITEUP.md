@@ -37,6 +37,7 @@ executes. The model must choose; code may not.
 | Held-out MAP05–15 (heldout1) | 0/18, as is clean doomLaya v0.3.1 (0/18) | nobody gets past the first key or two; played before the generic route rules |
 | Held-out MAP05–15 (heldout2, 2026-10-29) | 0/18 (0/12 valid) | with the route rules; 7 keys and 509 doors against heldout1's 8 and 496; MAP11 and MAP15 lost real time (invalid) |
 | Campaign from MAP01, 1 h (2026-10-29) | skill 3: reached MAP03, MAP04; skill 1: MAP05, MAP03 | pistol start on every map; at skill 1 MAP01–04 with no deaths |
+| Campaign with inventory carry-over (eval3, same seeds) | skill 3: reached MAP03, MAP02; skill 1: MAP05, MAP05 | a death still restarts from a pistol start; within the noise of 2 seeds |
 
 Route knowledge, measured statically with `doom/route_solver.py` (keys, generic linedef specials, lifts
 both ways, no monsters): 12 of 17 Freedoom development maps and 8 of 10 Obsidian development maps solve
