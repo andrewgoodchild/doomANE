@@ -597,3 +597,19 @@ stops the run. This is the game's rules, not a decision: nothing in the model's 
   entered MAP02 with their inventory, with no mismatch (110 health, 103 armour and the shotgun selected
   for seed 54). Seed 1 stalled on MAP01 and never reached the exit. All three games are valid and pass
   the authority audit.
+
+### eval3: campaigns with carry-over, decided before the batch (2026-10-29)
+
+The eval2 campaigns again, with `--carry-inventory` the only change: same snapshot code otherwise
+(`ext/snap/eval3`, the stack of this commit), `planner_ext_safe`, one ANE server, 3600 s from MAP01,
+skill 3 on seeds 301–302 and skill 1 on seeds 303–304 (`results/doom/repeat_campaign-map01_carry-skill{3,1}.json`).
+Maps from MAP05 on are held-out maps, and nothing in these runs is used for fixes.
+
+- eval2 reference, maps finished: skill 3 2 and 3 (5 in all, MAP02 took 1158–2209 s with 8–12 deaths);
+  skill 1 4 and 2 (6 in all).
+- Seeds give a different game as soon as one decision differs, so this is a paired look at 2 seeds per
+  skill, not a test. Read it as: **carry-over helps** if both skills finish more maps in all than in eval2
+  and the skill-3 deaths per finished map fall; **no difference** if the totals are within one map;
+  anything else is reported as it comes out.
+- The headline would be a skill-3 MAP04 completion, which has not happened in 79 single-map runs and 2
+  campaigns.
