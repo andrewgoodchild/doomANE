@@ -294,6 +294,29 @@ Where code still decides, and where we broke a rule:
   general decisions.
 - TypeSafe's Jev × Doom demo, which started the genre.
 
+**Compared with game AI.** The design is close to what shooters already use for their enemies. Behaviour
+trees and state machines correspond to our executor. A utility AI, which scores every option and picks the
+best, corresponds to System 1. Planners over actions with preconditions and effects (GOAP in F.E.A.R., HTN
+in Killzone 2 and Horizon) correspond to the objective planner and route rules. The difference is the
+scorer: a learned 421M model instead of hand-tuned curves. That makes the main lesson familiar from game
+development: the scorer picks only among what the authored layer anticipated.
+
+The job is different, though:
+- **Enemies don't need to win.** Doom's own monsters walk toward the player and attack on a random roll,
+  and modern enemies are built to be fun to beat. This agent has to win at skill 3, outnumbered, with
+  almost no deaths.
+- **Enemies don't do levels.** They never find keys or work out which switch opens which door in an
+  unknown map. That part is ours alone, and it is the part that did not transfer to held-out maps.
+- **Shooter enemies get cover for free.** "Fall back to cover while firing" is one node in a behaviour
+  tree, because designers mark the cover points by hand. Our missing fall-back action is the same gap: a
+  motor skill plus map annotations, not a smarter chooser.
+
+The agents that do play as the player either lean on authored help or on far more training: deathmatch
+bots use waypoint graphs and scripted aim; the ViZDoom competition agents (2016–17) learned deathmatch
+from pixels with reinforcement learning but did not finish campaign maps; studios' playtesting agents mix
+scripted navigation with learned control; and GT Sophy beat top Gran Turismo drivers after a very large
+amount of RL experience in one well-defined task.
+
 ## Credits and licence
 
 Apache-2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). Built on doomLaya and Laya (Apache-2.0),
