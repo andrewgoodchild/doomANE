@@ -115,6 +115,15 @@ is offered and the actions the executor can carry out.
 Going further needs richer executor actions, or something that learns values over longer horizons (a real
 System 2, or far more game experience), not more questions or new wording.
 
+## Compared with game AI
+
+The design matches what shooters use for their enemies: the executor is a
+behaviour tree, System 1 a utility AI that scores the options, and the planner a GOAP/HTN-style planner
+(F.E.A.R., Killzone 2). Only the scorer is learned. The job is harder, though: enemies are built to lose,
+never solve levels, and get hand-marked cover points, where this agent has to win at skill 3, find keys in
+unknown maps, and has no fall-back action. Agents that do play as the player lean on authored help
+(deathmatch bots' waypoints) or very large amounts of RL (the ViZDoom competition agents, GT Sophy).
+
 ## Quick start
 
 **You need:** an Apple Silicon Mac, Xcode command line tools, and
@@ -203,13 +212,6 @@ Where code still decides, or we broke a rule:
 - [dylanbstorey/laya-doom](https://github.com/dylanbstorey/laya-doom) (Laya in real time on the Apple GPU)
   and [mizorewww/laya-coreml](https://github.com/mizorewww/laya-coreml) (Laya on Core ML and the ANE).
 - TypeSafe's Jev × Doom demo, which started the genre.
-
-**Compared with game AI.** The design matches what shooters use for their enemies: the executor is a
-behaviour tree, System 1 a utility AI that scores the options, and the planner a GOAP/HTN-style planner
-(F.E.A.R., Killzone 2). Only the scorer is learned. The job is harder, though: enemies are built to lose,
-never solve levels, and get hand-marked cover points, where this agent has to win at skill 3, find keys in
-unknown maps, and has no fall-back action. Agents that do play as the player lean on authored help
-(deathmatch bots' waypoints) or very large amounts of RL (the ViZDoom competition agents, GT Sophy).
 
 ## Credits and licence
 
