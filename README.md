@@ -202,13 +202,23 @@ The run directory (`ext/doomLaya/runs/<time>_repeat-...`) holds `video.mp4` with
 | Movement rollouts for training labels | `.venv/bin/python ../../doom/fight_rollouts.py runs/<run> --before-death 10 --out labels.jsonl`, then `.venv/bin/python training/finetune_combat_movement.py` |
 | Static route check of a map | `.venv/bin/python ../../doom/route_solver.py MAP04 --extended --diagnose` |
 | Freeze the stack for an evaluation | `doom/snapshot_stack.sh <name>` (from the repository root) |
+| A campaign: one game from MAP01 on through the following maps | from `ext/snap/<name>/ext/doomLaya`: `.venv/bin/python ../../doom/repeat_map.py --maps MAP01 --campaign 3600 --seeds 301 --configs planner_ext_safe --evaluation --extra-flags='--carry-inventory'` |
+
+A campaign reaches the held-out maps from MAP05, so `repeat_map.py` plays one only from a frozen snapshot
+with `--evaluation`, as it does for held-out maps. ViZDoom starts a new game at every exit, which would
+mean a pistol start on every map; `--carry-inventory` hands weapons, ammo, backpack, health and armour on
+to the next map as vanilla Doom does (keys and powerups are not carried, and a death still restarts the map
+from a pistol start). A small ACS library (`assets/carry_inventory.acs` in doomLaya-dev) does the restore,
+and the harness checks every field and stops the run on a mismatch.
 
 Always pass `--configs`: without it `repeat_map.py` plays every config, including the `system2*` ones, which
 need a local MLX server (`uv tool install mlx-lm`). Core ML holds the ANE models of two processes at most;
 with `--parallel` above 2, the other servers run the same model on the GPU (identical answers on 40 of 40
 checks). Game results are from ANE servers unless marked; the scenarios and rollouts used GPU servers.
 
-**Reproducing exact numbers.** `scripts/setup.sh` builds the stack as it stood at the end (2026-10-25).
+**Reproducing exact numbers.** `scripts/setup.sh` builds the stack as it stood at the end (2026-10-29: the
+stack of 2026-10-25 plus campaign mode and inventory carry-over, which is off unless asked for; eval2 and eval3
+differ only in that flag).
 Earlier batches ran on earlier states of the code: the MAP01–03 batches up to exec6 ran in `ext/doomLaya`
 with the executor changes of `doom/patches/doomLaya-executor-fixes.patch` (rockets held inside 4 m, later
 5.5 m), and later batches on intermediate states of `doomLaya-dev.patch`. Each run directory keeps the
@@ -224,7 +234,7 @@ included) are not in this repository.
 | `doom/planner.py`, `doom/system2.py` | The System 1 objective planner; the optional local LLM planner (MLX) |
 | `doom/repeat_map.py`, `doom/scenarios.py`, `doom/fight_rollouts.py` | Batches of games, scenarios from saved states, outcome rollouts |
 | `doom/route_solver.py`, `doom/oblige_maps.py`, `doom/map_split.json` | Static route checks, generated Obsidian maps, the development / held-out split |
-| `doom/patches/doomLaya-dev.patch` | Everything we changed in doomLaya v0.3.1: route rules, executor fixes, combat facts, tests |
+| `doom/patches/doomLaya-dev.patch` | Everything we changed in doomLaya v0.3.1: route rules, executor fixes, combat facts, inventory carry-over for campaigns, tests |
 | `doom/patches/doomLaya-executor-fixes.patch` | The earlier executor changes (fire gate, rocket distance) the MAP01–03 batches up to exec6 ran with |
 | `doom/play.py`, `doom/realtime.py`, `benchmarks/client.py` | The first day's baseline on ViZDoom scenarios (`results/doom/basic_*`, `defend_the_center_*`, `health_gathering_*`, `realtime_*`); they need a separate Laya server and are kept for the record |
 | `coreml_cache.py` | Compile each Core ML package once (`MLModel(path)` leaks a compiled copy per load) |
@@ -267,7 +277,7 @@ Where code still decides, and where we broke a rule:
 - The state is built from engine internals, not pixels: perception is perfect, and the route rules know
   the whole map, like a full automap that also says what every line does.
 - Most results are from development seeds and maps; two held-out evaluations found no completions.
-- The second held-out evaluation and the campaigns (eval2) ran on one ANE server, one game at a time;
+- The second held-out evaluation and the campaigns (eval2, eval3) ran on one ANE server, one game at a time;
   the stack lost real time on MAP11 and MAP15, so those maps have no valid held-out result.
 - The bot does not use jumping or crouching, and aims vertically automatically (ViZDoom's default).
 - Every number is from one machine (an Apple Silicon Mac, macOS 27).

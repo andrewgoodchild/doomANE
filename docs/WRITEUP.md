@@ -1,6 +1,7 @@
-# Laya plays Doom from the Neural Engine: write-up (2026-10-25)
+# Laya plays Doom from the Neural Engine: write-up (2026-10-30)
 
-A summary of the Doom work in this repo, from 2026-10-18 to 2026-10-25. The lab notebook with every
+A summary of the Doom work in this repo, from 2026-10-18 to 2026-10-25, plus the evaluations after the
+park (a second held-out evaluation and one-hour campaigns, 2026-10-29 to 30). The lab notebook with every
 batch, table and dead end is `docs/LAB_NOTEBOOK.md`; this file says what was built, what it achieved, what we learned
 and where it stopped.
 
@@ -162,6 +163,21 @@ for our outcome-trained head and 3.49 for random. On 300 logged weapon questions
 that cannot hit 95 and 78 times, against Laya's 6. A better general System 1 is not a substitute for
 Doom training, so swapping models is not a way past the limit either.
 
+## After the park: held-out maps again, and campaigns
+
+Two questions were left open: do the generic route rules transfer, and how far does the final stack get
+in a campaign? Both were pre-registered and played from frozen snapshots on one ANE server.
+
+- **heldout2** (the six held-out maps, new seeds): 0/18, with 7 keys and 509 doors against 8 and 496
+  before the route rules. The rules shaped on MAP04 did not transfer. MAP11 and MAP15 lost real time in
+  all six games (the agent loop, not the model server, is slower on those maps), so they have no result.
+- **Campaigns** (one hour from MAP01, `repeat_map.py --campaign`): with a pistol start on every map
+  (eval2), skill 3 reached MAP03 and MAP04, and skill 1 MAP05 and MAP03. With inventory carried to the
+  next map as in vanilla Doom (`--carry-inventory`, eval3, same seeds), skill 3 reached MAP03 and MAP02,
+  and skill 1 MAP05 twice, with no deaths on MAP01–04. Carry-over cannot help where the bot dies: a death
+  restarts the map from a pistol start. On 2 seeds per skill the difference is within the noise.
+- Still no MAP04 completion at skill 3: none in 79 single-map runs and 4 campaigns.
+
 ## Open directions
 
 - **Train the command head on game outcomes** (expert iteration) only with repeated rollouts per
@@ -171,15 +187,18 @@ Doom training, so swapping models is not a way past the limit either.
   tested offline first.
 - **An outcome-prediction head** ("will this fight be won?"), trained on the same labels, to drive
   engage/avoid.
+- **Find why the agent loop loses real time on some maps** (MAP11 and MAP15 in heldout2), on development
+  maps only.
 - **A stricter "only what has been seen" map mode**, since the current route knowledge is like a full
   automap that also says what every line does.
 
 ## Reproducing
 
-- Stack: `ext/doomLaya-dev` (doomLaya v0.3.1 plus `doom/patches/doomLaya-dev.patch`), as of 2026-10-25;
+- Stack: `ext/doomLaya-dev` (doomLaya v0.3.1 plus `doom/patches/doomLaya-dev.patch`), as of 2026-10-29;
   frozen copies with `doom/snapshot_stack.sh`. Earlier batches ran on earlier code (see the README,
   "Reproducing exact numbers").
-- Games: `doom/repeat_map.py` (results in `results/doom/repeat_<map>_<suffix>.json`); scenarios:
+- Games: `doom/repeat_map.py` (results in `results/doom/repeat_<map>_<suffix>.json`; campaigns with
+  `--campaign SECONDS`, inventory carry-over with `--extra-flags='--carry-inventory'`); scenarios:
   `doom/scenarios.py`; movement rollouts and training: `doom/fight_rollouts.py`,
   `training/finetune_combat_movement.py`.
 - Held-out maps: `doom/map_split.json`; played only from `ext/snap/` with `--evaluation`.
