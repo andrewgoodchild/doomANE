@@ -47,7 +47,6 @@ def main():
     L = args.length
     register_missing_torch_ops()
     model = load_encoder()
-    wrapper = EncoderWrapper(model, L).eval()
     rng = np.random.default_rng(0)
     n = max(8, int(L * 0.7))
     ids = np.full((1, L), 50283, np.int32)  # ModernBERT pad id
@@ -55,7 +54,9 @@ def main():
     am = np.zeros((1, L), np.int32)
     am[0, :n] = 1
     with torch.no_grad():
+        # the reference first: the wrapper replaces transformers 4.x's mask method on the model
         ref = model(input_ids=torch.tensor(ids).long(), attention_mask=torch.tensor(am).long()).last_hidden_state.numpy()
+        wrapper = EncoderWrapper(model, L).eval()
         ours = wrapper(torch.tensor(ids), torch.tensor(am)).numpy()
         traced = torch.export.export(wrapper, (torch.tensor(ids), torch.tensor(am))).run_decompositions({})
     t0 = time.time()

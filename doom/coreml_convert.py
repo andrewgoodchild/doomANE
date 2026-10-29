@@ -16,7 +16,9 @@ class EncoderWrapper(torch.nn.Module):
 
     Builds the additive attention masks itself instead of letting transformers v5's
     masking utilities do it (those emit new_ones(()) scalars that Core ML cannot convert).
-    ModernBERT takes a dict {full_attention, sliding_attention}; BERT-family models take a 4D mask.
+    ModernBERT takes a dict {full_attention, sliding_attention} in transformers v5; in 4.x it takes the 2D
+    mask and builds both 4D masks in `_update_attention_mask`, which is replaced here with the same
+    arithmetic. BERT-family models take a 4D mask.
     """
 
     def __init__(self, model, length: int):
@@ -31,13 +33,21 @@ class EncoderWrapper(torch.nn.Module):
             ok = (idx[None, :] - idx[:, None]).abs() <= half
             window_add = torch.where(ok, torch.tensor(0.0), torch.tensor(MASK_VALUE)).to(torch.float32)[None, None]
             self.register_buffer("window_add", window_add, persistent=False)  # [1,1,L,L] additive
+            self.legacy_masks = hasattr(model, "_update_attention_mask")  # transformers 4.x
+            if self.legacy_masks:
+                model._update_attention_mask = lambda mask, output_attentions=False: self.masks(mask)
 
-    def forward(self, input_ids, attention_mask):
+    def masks(self, attention_mask):
         # arithmetic only (no boolean ops): 0 for real keys, MASK_VALUE for padding keys
         pad = (1.0 - attention_mask.to(torch.float32)) * MASK_VALUE          # [1,L]
         full = pad[:, None, None, :].expand(-1, -1, self.length, -1)          # [1,1,L,L]
-        if self.is_modernbert:
-            sliding = full + self.window_add
+        return full, (full + self.window_add if self.is_modernbert else None)
+
+    def forward(self, input_ids, attention_mask):
+        full, sliding = self.masks(attention_mask)
+        if self.is_modernbert and self.legacy_masks:
+            out = self.model(input_ids=input_ids, attention_mask=attention_mask)
+        elif self.is_modernbert:
             out = self.model(input_ids=input_ids, attention_mask={"full_attention": full, "sliding_attention": sliding})
         else:
             out = self.model(input_ids=input_ids, attention_mask=full)
