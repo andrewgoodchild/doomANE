@@ -635,3 +635,26 @@ mismatch (`results/doom/repeat_campaign-map01_carry-skill{3,1}.json`).
   the MAP03 stall of eval2. Without deaths the carried weapons stay for the whole campaign, but a single
   differing decision also changes a game, so one seed going from stuck to through is not evidence on its own.
 - No skill-3 MAP04 completion: none in 79 single-map runs and 4 campaigns.
+
+### eval4: a no-model baseline, and the held-out maps at skill 1, decided before the batch (2026-10-30)
+
+Two claims in the README are argued rather than measured: that most of the competence is in the code
+around the model, and that the route rules do not transfer to held-out maps. Both are played from one
+frozen snapshot (`ext/snap/eval4`, the stack of this commit), one ANE server, one game at a time.
+
+- **Random baseline** (config `random_ext_safe`): `planner_ext_safe` with every choice answer (command,
+  targets, weapon, movement, the planner's objective) replaced by a uniform random option
+  (`ane_doomlaya.py --random-chooser 0`). The model still runs, so decisions take as long as Laya's,
+  and Laya's answer stays in the record. Played with `planner_ext_safe` itself in the same session:
+  MAP01, MAP02, MAP03, seeds 54, 1, 2, 3, skill 3, the usual budgets (180, 1800, 1200 s), 12 games each.
+  The random baseline passes the authority audit by construction (the server's answer is what is
+  executed); its completions are a baseline, never a result for the model.
+  - **The model matters** if Laya finishes at least 4 more of the 12 than the random baseline.
+  - **The competence is in the code** if the random baseline finishes within 2 of Laya.
+  - In between, report it as it comes out.
+- **heldout3** (held-out maps at skill 1): MAP05, 07, 09, 11, 13, 15, seeds 204–206 as in heldout2, 1200 s,
+  `planner_ext_safe --skill 1`. Skill 1 took the deaths out of MAP01–04 in the campaigns, so this separates
+  the route from survival on unseen maps.
+  - Any completion: the route rules carry over at least in part once survival is taken out.
+  - 0/18 with few deaths (under 3 per run): the route, not combat, is the limit on unseen maps.
+  - 0/18 with many deaths: combat decides even at skill 1.

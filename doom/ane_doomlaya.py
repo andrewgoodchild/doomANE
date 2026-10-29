@@ -459,8 +459,37 @@ def commit_route(max_hold=20.0, resume=0.0, floor=0.0, pickups=False, margin=1.0
     QuestionHeads.predict = predict
 
 
+def random_chooser(seed):
+    """Baseline without the model's judgement: every choice answer becomes a uniform random pick.
+
+    The model still runs, so decisions take as long as Laya's; then each choice answer (command,
+    targets, weapon, movement, the planner's objective) is replaced by a uniform draw over the options
+    that question offered, with uniform probabilities. Laya's own answer stays in the record under
+    `random_baseline`. Patch after the other QuestionHeads wrappers so it replaces their final answers.
+    """
+    import random
+    from doomlib.question_heads import QuestionHeads
+    inner = QuestionHeads.predict
+    rng = random.Random(seed)
+
+    def predict(self, state, questions):
+        result = inner(self, state, questions)
+        for name, answer in result["answers"].items():
+            if not isinstance(answer, dict) or answer.get("type") != "choice" or not answer.get("probabilities"):
+                continue
+            options = list(answer["probabilities"])
+            choice = rng.choice(options)
+            answer["random_baseline"] = dict(model_choice=answer["choice"], model_probabilities=answer["probabilities"])
+            answer["probabilities"] = {k: 1.0 / len(options) for k in options}
+            answer["choice"] = choice
+            answer["confidence"] = 1.0 / len(options)
+        return result
+
+    QuestionHeads.predict = predict
+
+
 def install(encoder="ane", record_file="encoder_lengths.jsonl", compute_units="CPU_AND_NE", heads="cpu", skip_forced=False,
-            residual_guard=None, memory_path=None, commit=None, commit_resume=0.0, commit_floor=0.0, commit_pickups=False, commit_margin=1.0):
+            residual_guard=None, memory_path=None, commit=None, commit_resume=0.0, commit_floor=0.0, commit_pickups=False, commit_margin=1.0, random_seed=None):
     """Patch laya.Agent so every Agent built afterwards uses the chosen encoder (and heads)."""
     sys.path.insert(0, os.getcwd())
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -477,6 +506,8 @@ def install(encoder="ane", record_file="encoder_lengths.jsonl", compute_units="C
         guard_residuals(residual_guard)
     if commit:
         commit_route(commit, commit_resume, commit_floor, commit_pickups, commit_margin)
+    if random_seed is not None:
+        random_chooser(random_seed)
     Base = laya.Agent
 
     class PatchedAgent(Base):
@@ -514,10 +545,12 @@ def main():
     ap.add_argument("--commit-pickups", action="store_true", help="with --commit-route: also hold pickup and its item")
     ap.add_argument("--commit-margin", type=float, default=1.0, metavar="M",
                     help="with --commit-route: keep a held switch/item target only while Laya's new target beats it by < M")
+    ap.add_argument("--random-chooser", type=int, metavar="SEED",
+                    help="baseline: replace every choice answer with a uniform random option (the model still runs)")
     ap.add_argument("--command-memory", help="repaired command residual with memory (doom/repair_command_residual.py)")
     ours, rest = ap.parse_known_args()
     guard = {q: float(t) for q, t in (g.split("=") for g in ours.residual_guard)}
-    install(ours.encoder, ours.record_file, ours.compute_units, ours.heads, ours.skip_forced, guard, ours.command_memory, ours.commit_route, ours.commit_resume, ours.commit_floor, ours.commit_pickups, ours.commit_margin)
+    install(ours.encoder, ours.record_file, ours.compute_units, ours.heads, ours.skip_forced, guard, ours.command_memory, ours.commit_route, ours.commit_resume, ours.commit_floor, ours.commit_pickups, ours.commit_margin, ours.random_chooser)
     sys.argv = ["serve_doom_laya.py"] + rest
     import runpy
     runpy.run_path("serve_doom_laya.py", run_name="__main__")
