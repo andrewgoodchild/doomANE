@@ -114,6 +114,37 @@ literature behind it and the variants that did not help are in
 
 ## What we learned
 
+### About System 1 as a method
+
+The method: a small, fast model chooses among options that code lists, and a scripted executor carries the
+choice out. In short, it works as a fast, on-device chooser whose every decision can be audited, but it
+does not make the bot good at Doom. It is only as good as the options it is offered and the actions the
+executor can carry out, and on its own it cannot judge, be told or plan.
+
+- **It chooses well, but cannot judge.** Given concrete options it picks sensibly, even zero-shot (the
+  first step of the real route on MAP01–04). Yes/no judgements ("making progress?", "pull back?") were at
+  chance (AUROC 0.36–0.52), with yes 70–95 % of the time whatever the facts.
+- **It reacts to framing.** Option names, wording and order move choices by tens of percent, and names
+  weigh more than the conditions written in them (items 3 and 4 below).
+- **You cannot tell it things.** Free-text hints changed no command in 463 replays. It responds to the
+  option text and its numeric features.
+- **Its competence is borrowed.** Most gains came from code: executor fixes, the planner's option lists,
+  the route rules. That code was shaped on the development maps and did not transfer: 0/18 on the held-out
+  maps twice, with no more keys or doors the second time.
+- **The executor's actions set the ceiling.** It can only choose actions that exist. Without a "fall back
+  while firing" action, choosing to avoid a fight could not be carried out safely. Skill 1 shows the route
+  is solved; skill 3 shows survival is not.
+- **Cheap outcome labels teach only short, local choices.** Rollouts labelled 2-second movements cleanly but
+  15-second commands mostly with noise, and even the movement gain did not reach full games. Which fight to
+  take, and when to leave one, is a longer-horizon choice than single rollouts can label.
+- **The audit is worth it.** Because the model only chooses and code only carries out, every run could be
+  checked for code overriding the model. That kept the results honest, including the disappointing ones.
+
+Going further needs richer executor actions, or something that learns values over longer horizons (a real
+System 2, or training on far more game experience), not more questions or new wording.
+
+### Lessons from the experiments
+
 1. **Speed is the easy part.** A 421M encoder on the ANE answers in real time. A game asks about two
    decisions a second, so a server is busy only about a quarter of the time.
 2. **Single runs mislead.** One different decision sends a run down another path: the same seed gave 0,
