@@ -576,3 +576,24 @@ deaths per map):
 
 So after eval2 the summary stands: the stack completes MAP01–03 most of the time and MAP04 only at
 skill 1, and nothing it learned on the development maps finishes a held-out map.
+
+### Inventory carry-over for campaigns (development, 2026-10-29)
+
+ViZDoom ends the episode at the exit, and `new_episode()` starts a new game, so every map of an eval2
+campaign began from a pistol start. With `agent.py --carry-inventory` a small ACS library
+(`assets/carry_inventory.acs`, built with the pinned ACC by `tools/build_weapon_sensor.py --target
+carry_inventory`) publishes the inventory every tic. The harness keeps the last values from while the
+player was alive and hands them to the next map in server CVARs, and the library restores them on
+entering it. As in vanilla Doom this covers weapons, ammo, backpack, health, armour (points and type)
+and the selected weapon, not keys or powerups; a death still restarts the map from a pistol start. The
+harness then compares every field. An `inventory_carried` event records the result, and a mismatch
+stops the run. This is the game's rules, not a decision: nothing in the model's questions changes.
+
+- `tools/check_carry_inventory.py` (engine only, no model): 7 inventories carried exactly from MAP01
+  to MAP02. They cover green armour below 100 and over 100 with bonuses, blue armour, the backpack,
+  soulsphere and megasphere, ammo doubled on skills 1 and 5, and a selected chaingun. A restart after
+  each one is a clean pistol start.
+- In games (MAP01, `planner_ext_safe`, ANE, suffix `carrytest`): seeds 54 and 2 finished MAP01 and
+  entered MAP02 with their inventory, with no mismatch (110 health, 103 armour and the shotgun selected
+  for seed 54). Seed 1 stalled on MAP01 and never reached the exit. All three games are valid and pass
+  the authority audit.

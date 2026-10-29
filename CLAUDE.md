@@ -18,5 +18,5 @@ few days). Load through `coreml_cache.py` (`coreml_cache.load(path, "CPU_AND_NE"
   coordinates in the stack's code.
 - No hosted model sees game states or produces training data.
 - Changes to doomLaya go into `ext/doomLaya-dev` and are saved as `doom/patches/doomLaya-dev.patch`
-  (`git diff -- . ':!.venv' ':!checkpoints' ':!runs'` from `ext/doomLaya-dev`).
+  (`git diff --binary -- . ':!.venv' ':!checkpoints' ':!runs'` from `ext/doomLaya-dev`, after `git add -N` for new files).
 - `.env` is never printed or committed.
