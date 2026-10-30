@@ -28,7 +28,8 @@ Nothing on the panel is chosen by code.*
 | **Speed** | Encoder and question heads on the ANE: a median of about 110–140 ms per decision in play (about 420 ms with only the encoder there). Real time at 35 tics/s. |
 | **MAP01–03** | Skill 3, real time, a death restarts the map from a pistol start (batch exec5): 10/10, 8/10, 4/10. MAP03 is noisy: 16/51 over the later stacks. |
 | **MAP04** | A development map since 2026-10-23 (its failures drove the route fixes). Generic route rules find its whole route: **3/3 at skill 1**, and once more inside a campaign. At skill 3, **0/79**: the route takes 500–700 s, and one death after the keys ends the run. |
-| **Held-out maps** | 0/18 on six held-out maps, like the doomLaya v0.3.1 we started from. With the route rules, from a frozen snapshot on new seeds: 0/18 again, with no more keys or doors. MAP11 and MAP15 lost real time there, so those games are invalid. |
+| **Held-out maps** | 0/18 on six held-out maps, like the doomLaya v0.3.1 we started from. With the route rules, from a frozen snapshot on new seeds: 0/18 again, with no more keys or doors. At skill 1, where it barely dies on most of them: 0/18, with twice the keys. MAP11 and MAP15 lost real time in both, so those games are invalid. |
+| **Random baseline** | The same stack with every choice replaced by a random option: 0/12 on MAP01–03, against 7/12 for Laya in the same session, with 370 deaths against 45. |
 | **Campaigns** | One hour from MAP01. Pistol start on every map: skill 3 reached MAP03 and MAP04, skill 1 MAP03 and MAP05. With the inventory carried over as in vanilla Doom: skill 3 MAP03 and MAP02, skill 1 MAP05 twice. Within the noise of 2 seeds. |
 | **Where it stopped** | Fighting. Every lever on the decision side was tested and came up flat. |
 
@@ -100,10 +101,13 @@ is offered and the actions the executor can carry out.
    from 0 to 35 in 200 replayed questions. Test a new wording offline before playing it.
 4. **You cannot tell it things, and the numbers often decide.** Free-text hints changed no command in 463
    replays. A small numeric residual on top of Laya changes the command in 21–50 % of decisions.
-5. **Its competence is borrowed.** Most gains came from code: executor fixes, the planner's option lists,
-   the route rules. That code was shaped on the development maps and did not transfer to held-out ones.
+5. **Its competence is partly borrowed.** Most gains came from code: executor fixes, the planner's option
+   lists, the route rules. That code was shaped on the development maps and did not transfer to held-out
+   ones. But the code alone does nothing: with random choices it finished 0 of 12 games on MAP01–03, against
+   7 for Laya, and died eight times as often. The model's choices carry the play the code makes possible.
 6. **The executor's actions set the ceiling.** Without a "fall back while firing" action, choosing to avoid
-   a fight could not be carried out safely. Skill 1 shows the route is solved; skill 3 shows survival is not.
+   a fight could not be carried out safely. Skill 1 shows the route is solved on the development maps; skill 3 shows survival is not. On held-out
+   maps at skill 1 Laya survives and still finds no exit, so there the route is the limit.
 7. **The decision layer is not where fights are lost.** A movement head trained on rollout outcomes from
    7,056 states beat the original offline but not in games; forcing each alternative command found none
    better than Laya's beyond the noise; Qwen 8B/27B as planner and untrained open decision models did no
@@ -199,7 +203,7 @@ Where code still decides, or we broke a rule:
 ## Limitations
 
 - The state comes from engine internals, not pixels, and the route rules know the whole map.
-- Two held-out evaluations found no completions; most results are from development maps.
+- Three held-out evaluations (two at skill 3, one at skill 1) found no completions; most results are from development maps.
 - The later evaluations ran on one ANE server, and the stack lost real time on MAP11 and MAP15.
 - No jumping or crouching; vertical aim is automatic. Every number is from one Apple Silicon Mac.
 

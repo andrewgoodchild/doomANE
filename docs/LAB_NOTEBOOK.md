@@ -658,3 +658,50 @@ frozen snapshot (`ext/snap/eval4`, the stack of this commit), one ANE server, on
   - Any completion: the route rules carry over at least in part once survival is taken out.
   - 0/18 with few deaths (under 3 per run): the route, not combat, is the limit on unseen maps.
   - 0/18 with many deaths: combat decides even at skill 1.
+
+### eval4 results: the model matters; on unseen maps the route is the limit, with one combat map (2026-10-30)
+
+**Random baseline** (`results/doom/repeat_map0{1,2,3}_baseline.json`). Every game kept real time
+(wall time within 1.1 s of game time).
+
+| Map | Laya finished | Laya deaths per seed (54, 1, 2, 3) | Random finished | Random deaths per seed |
+|---|---|---|---|---|
+| MAP01 (180 s) | 3/4 | 0, 0, 0, 0 | 0/4 | 2, 3, 1, 1 |
+| MAP02 (1800 s) | 2/4 | 10, 3, 1, 0 | 0/4 | 59, 63, 82, 69 |
+| MAP03 (1200 s) | 2/4 | 9, 2, 5, 15 | 0/4 | 25, 22, 23, 20 |
+| All | **7/12** | 45 | **0/12** | 370 |
+
+- By the pre-registered reading: **the model matters**. Laya finished 7 more of the 12 than random
+  choices, against a threshold of 4. The executor, reflexes and planner client on their own finish
+  nothing, not even MAP01, and die eight times as often.
+- The pre-registration said the random baseline would pass the authority audit by construction. It does
+  not: `tools/check_authority.py` compares the executed command mixture with the model's own output and
+  flags every replaced decision ("Command mixture probabilities replaced"), so all 12 random games are
+  marked invalid. That is the audit doing its job (an executor that overrides the model fails it), not a
+  defect of these games. Laya's 12 games are valid and pass the audit.
+
+**heldout3: held-out maps at skill 1** (`results/doom/repeat_map{05,07,09,11,13,15}_heldout3.json`).
+0/18 maps finished. All 18 pass the authority audit.
+
+| Map | Finished | Deaths per seed (204–206) | Kills | Keys (telemetry) | Doors | Wall time, s (1200 s of game) |
+|---|---|---|---|---|---|---|
+| MAP05 | 0/3 | 0, 0, 0 | 34, 32, 34 | blue+yellow ×3 | 104 | 1262, 1200, 1201 |
+| MAP07 | 0/3 | 3, 1, 0 | 128, 99, 81 | blue; blue+red; blue+red | 159 | 1200 ×3 |
+| MAP09 | 0/3 | 0, 2, 3 | 5, 58, 94 | –; blue; blue | 127 | 1200 ×3 |
+| MAP11 | 0/3 | 11, 13, 12 | 286, 261, 246 | – | 82 | 1789, 1805, 1741 |
+| MAP13 | 0/3 | 10, 9, 7 | 198, 180, 188 | –; –; blue | 31 | 1200 ×3 |
+| MAP15 | 0/3 | 0, 2, 0 | 1, 29, 4 | – | 9 | 1456, 1347, 1389 |
+
+- Valid games: 11 of 18. MAP11 and MAP15 lost real time again, as at skill 3. The median decision
+  latency there (133–154 ms) is in the range of the valid maps (100–174 ms), so the time is lost in the
+  game loop on those maps, not in the model; not investigated. MAP05 seed 204 ran 5.1 % slow and is just
+  outside the rule.
+- Against heldout2 (skill 3, same seeds): 14 keys against 7, 547 doors against 509, no completion in
+  either.
+- By the pre-registered reading this is mostly **the route is the limit**: on MAP05, MAP07 and MAP09
+  (9 games, 5 of them with no deaths and none with more than 3) Laya survived the whole 20 minutes,
+  picked up keys in 8 of 9 games and still never found the exit. MAP13 is the exception: 7–10 deaths
+  per game even at skill 1, so there combat still decides. MAP11 (11–13 deaths) and MAP15 are invalid
+  and are not read.
+- Taking the deaths out doubled the keys collected but finished no map. The route rules learned on
+  MAP01–04 do not carry over to unseen layouts, and survival was not what hid it.

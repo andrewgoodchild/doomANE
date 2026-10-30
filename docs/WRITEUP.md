@@ -1,7 +1,7 @@
 # Laya plays Doom from the Neural Engine: write-up (2026-10-30)
 
 A summary of the Doom work in this repo, from 2026-10-18 to 2026-10-25, plus the evaluations after the
-park (a second held-out evaluation and one-hour campaigns, 2026-10-29 to 30). The lab notebook with every
+park (two more held-out evaluations, one-hour campaigns and a random-choice baseline, 2026-10-29 to 30). The lab notebook with every
 batch, table and dead end is `docs/LAB_NOTEBOOK.md`; this file says what was built, what it achieved, what we learned
 and where it stopped.
 
@@ -37,6 +37,8 @@ executes. The model must choose; code may not.
 | MAP04 (held out until 2026-10-22, development since 2026-10-23) | **0/79 at skill 3; 3/3 at skill 1** | route works end to end; deaths end the run; 2 of the 3 skill-1 games ran on GPU servers |
 | Held-out MAP05–15 (heldout1) | 0/18, as is clean doomLaya v0.3.1 (0/18) | nobody gets past the first key or two; played before the generic route rules |
 | Held-out MAP05–15 (heldout2, 2026-10-29) | 0/18 (0/12 valid) | with the route rules; 7 keys and 509 doors against heldout1's 8 and 496; MAP11 and MAP15 lost real time (invalid) |
+| Held-out MAP05–15 at skill 1 (heldout3, 2026-10-30) | 0/18 (0/11 valid) | 14 keys and 547 doors; 0–3 deaths per game on MAP05–09 but 7–10 on MAP13; MAP11, MAP15 and one MAP05 game lost real time |
+| Random-choice baseline, MAP01–03 (eval4) | 0/12, against 7/12 for Laya in the same session | same stack, every choice a uniform random option; 370 deaths against 45 |
 | Campaign from MAP01, 1 h (2026-10-29) | skill 3: reached MAP03, MAP04; skill 1: MAP05, MAP03 | pistol start on every map; at skill 1 MAP01–04 with no deaths |
 | Campaign with inventory carry-over (eval3, same seeds) | skill 3: reached MAP03, MAP02; skill 1: MAP05, MAP05 | a death still restarts from a pistol start; within the noise of 2 seeds |
 
@@ -106,10 +108,12 @@ about 2 decisions per second with two subrequests each; a server is busy about a
    wording; changing it is a distribution shift, so test it offline before playing.
 4. **Generic route rules work, combat survival is the wall.** With generic rules the bot finds MAP04's
    route without anything map-specific in the code's logic. They did not transfer: on six held-out maps
-   they gave no more keys or doors than before (heldout2, 0/18). At skill 3, a MAP04 game needs about zero deaths:
+   they gave no more keys or doors than before (heldout2, 0/18), and at skill 1, where the bot mostly
+   survives, still no exit (heldout3, 0/18). At skill 3, a MAP04 game needs about zero deaths:
    the route takes 500–700 s, and each death restarts it.
 5. **Development gains did not transfer to held-out maps.** Our stack and clean doomLaya v0.3.1 were
-   level on six held-out maps (0/18 each). Keep a held-out set from the start and play it only with a
+   level on six held-out maps (0/18 each). The code is still not the whole player: with random choices
+   in place of Laya's, the same stack finished none of 12 development-map games. Keep a held-out set from the start and play it only with a
    frozen stack.
 6. **Offline first, then decide before the batch.** The fastest progress came from replays and rollouts
    with a stated rule for what continues and what stops an experiment.
@@ -177,6 +181,14 @@ in a campaign? Both were pre-registered and played from frozen snapshots on one 
   and skill 1 MAP05 twice, with no deaths on MAP01–04. Carry-over cannot help where the bot dies: a death
   restarts the map from a pistol start. On 2 seeds per skill the difference is within the noise.
 - Still no MAP04 completion at skill 3: none in 79 single-map runs and 4 campaigns.
+- **Random baseline** (eval4): the same stack with every choice answer replaced by a uniform random
+  option finished 0 of 12 games on MAP01–03 and died 370 times; Laya, in the same session, finished 7 and
+  died 45 times. The audit flags every replaced choice, as it should. The model matters: the code around
+  it makes good choices playable but does not make them.
+- **heldout3** (the six held-out maps at skill 1, heldout2's seeds): 0/18. On MAP05, MAP07 and MAP09 the
+  bot survived (0–3 deaths per game), collected keys in 8 of 9 games and still found no exit; on MAP13 it
+  died 7–10 times per game even at skill 1. With survival mostly taken out, the route is what fails on
+  unseen maps. MAP11 and MAP15 lost real time again and have no result.
 
 ## Open directions
 
@@ -187,7 +199,7 @@ in a campaign? Both were pre-registered and played from frozen snapshots on one 
   tested offline first.
 - **An outcome-prediction head** ("will this fight be won?"), trained on the same labels, to drive
   engage/avoid.
-- **Find why the agent loop loses real time on some maps** (MAP11 and MAP15 in heldout2), on development
+- **Find why the agent loop loses real time on some maps** (MAP11 and MAP15 in heldout2 and heldout3), on development
   maps only.
 - **A stricter "only what has been seen" map mode**, since the current route knowledge is like a full
   automap that also says what every line does.
