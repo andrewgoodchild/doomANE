@@ -257,8 +257,11 @@ This starts an ANE model server, plays, verifies the run and audits authority. T
 | `doom/patches/doomLaya-dev.patch` | Everything we changed in doomLaya v0.3.1 |
 | `doom/vision/` | Pixel perception (level 1): frame and sequence collection, detector training and Core ML export, matched operating points, the runtime replay of perception plus memory, and the offline diagnostics |
 | `doom/distill_command.py` | The command residual distilled from Laya's own engine-perception choices (missed its rule) |
+| `doom/train_judgement.py`, `doom/judgement_stage.py` | The calibrated judgement head (config `planner_ext_safe_judge`): training, and the reading of its paired scenarios and games |
+| `doom/seenmap/` | A map built only from what the player has seen (view, depth buffer, own position), with routes planned on it and checked against the WAD; see [`docs/seenmap/`](docs/seenmap/README.md) |
+| `poc/` | Proofs of concept: the judgement head (`judgement/`), a next-frame model on the ANE (`dream/`), and a pointer to the splat work, now in its own repo (`splat/`) |
 | `coreml_cache.py` | Compile each Core ML package once (`MLModel(path)` leaks a compiled copy per load) |
-| `results/doom/`, `results/doom_heads/`, `results/vision/` | Every batch's results; outcome labels and the trained movement residual; detector reports, operating points, runtime replays and belief scorers |
+| `results/doom/`, `results/doom_heads/`, `results/vision/`, `results/seenmap/`, `results/poc/` | Every batch's results; outcome labels, the trained movement residual and the judgement head; detector reports, operating points, runtime replays and belief scorers; seen-map evaluations; proof-of-concept results |
 | `docs/WRITEUP.md`, `docs/LAB_NOTEBOOK.md`, [`docs/research/`](docs/research/README.md), `docs/PIXEL_BACKLOG.md` | Summary, dated record, research notes, the pixel reading list and backlog |
 
 Most of the game-side code is in [`doom/patches/doomLaya-dev.patch`](doom/patches/doomLaya-dev.patch), against
