@@ -7,7 +7,7 @@ import math
 
 import numpy as np
 
-from mapper import FREE, OCCUPIED, UNKNOWN
+from mapper import FREE, UNKNOWN
 
 INF = float('inf')
 MOVES = [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0),

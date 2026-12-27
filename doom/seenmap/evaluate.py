@@ -21,7 +21,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mapper import CALIB, FREE, OCCUPIED, UNKNOWN, OccupancyMap, depth_units, frame_is_inside_geometry, frame_points, unpack_mask  # noqa: E402
-from planner import INF, plan  # noqa: E402
+from planner import plan  # noqa: E402
 from wad import MapGeometry, freedoom_wad  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -225,7 +225,6 @@ def evaluate_run(frames_path, out_dir, geom_cache):
     tel_i, ob_i = 0, 0
     coverage, map_ms, plan_ms, skipped = [], [], [], 0
     next_cov = 0
-    results = []
 
     def evaluate_objective(o, state):
         if o['target'] is None:

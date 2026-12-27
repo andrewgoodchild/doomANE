@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from features import vectorize, label_a, label_died, features  # noqa: E402
+from features import vectorize, label_a, label_died  # noqa: E402
 from calib import leave_one_run_out, metrics, bootstrap_auroc, auroc, ece  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]

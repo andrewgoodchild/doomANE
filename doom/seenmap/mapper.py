@@ -47,7 +47,7 @@ def frame_is_inside_geometry(dep, pose):
 def frame_points(dep, mask, pose, stride=2, C=CALIB, fill=True, below_floor_rule=False, lookup_min_row=115, ramp_min_row=143):
     """Back-project one frame. Returns world points (N, 3) and their class (wall, floor, ceiling); with `fill`, the floor
     between consecutive floor samples of a column is filled in (floor_fill)."""
-    fx, cx, fy, cy, s, eye = C['fx'], C['cx'], C['fy'], C['cy'], C['units_per_depth'], C['eye_height']
+    fx, cx, fy, cy, eye = C['fx'], C['cx'], C['fy'], C['cy'], C['eye_height']
     r0, r1, c0, c1 = C['weapon_box']
     v, u = np.mgrid[0:200:stride, 0:320:stride]
     d = dep[v, u].astype(np.float64)
@@ -111,7 +111,7 @@ def floor_fill(on_floor, z_floor, u, v, horizon, stride, C=CALIB, step=8.0):
     stretch of ground at range, so the samples alone leave gaps. Points are added every `step` units along the ground
     ray between consecutive floor rows, and from the farthest floor sample to the wall at the horizon when it is no
     farther than one and a half row gaps away. Returns camera-frame points (right, up, forward) at floor height."""
-    fx, cx, fy, cy, eye = C['fx'], C['cx'], C['fy'], C['cy'], C['eye_height']
+    fx, cx, fy, eye = C['fx'], C['cx'], C['fy'], C['eye_height']
     rows, cols = on_floor.shape
     pair = on_floor[:-1] & on_floor[1:]  # row r (farther) and row r+1 (nearer) both floor
     r, c = np.nonzero(pair)

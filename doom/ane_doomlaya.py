@@ -157,7 +157,6 @@ def ane_heads(compute_units="CPU_AND_NE"):
     PyTorch, where Laya's own confidence features and act head run unchanged. A model with no
     matching package, or a row the encoder packages cannot hold, uses the original forward.
     """
-    import coremltools as ct
     import numpy as np
     import torch
     from laya.common import DecisionModel

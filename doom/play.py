@@ -202,7 +202,6 @@ def play(scenario, policy, episodes, skip, seed, client=None, video=None):
                     g.advance_action(1)
             else:
                 g.make_action(to_buttons(g, sc, choice), skip)
-        gv = {str(v).split(".")[-1]: x for v, x in zip(g.get_available_game_variables(), g.get_state().game_variables)} if g.get_state() else {}
         out.append({"reward": g.get_total_reward(), "tics": g.get_episode_time(),
                     "kills": g.get_game_variable(vzd.GameVariable.KILLCOUNT), "dead": g.is_player_dead()})
         g.close()

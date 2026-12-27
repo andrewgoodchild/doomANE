@@ -10,7 +10,6 @@ health, and the episode id (training never crosses an episode boundary). Frames 
 """
 import argparse
 import json
-import math
 import random
 import sys
 import time
@@ -21,7 +20,7 @@ import vizdoom as vzd
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'doom/vision'))
-from collect_frames import inside, standable, random_point, turn_to  # noqa: E402  (reused unchanged)
+from collect_frames import random_point  # noqa: E402  (reused unchanged)
 
 SPLIT = json.loads((ROOT / 'doom/map_split.json').read_text())
 H, W = 96, 128

@@ -34,7 +34,7 @@ def finished(run):
 
 
 def run_map(run):
-    m = re.search(r'map0\d', run.name)
+    m = re.search(r'map\d\d', run.name)
     return m.group(0) if m else None
 
 
