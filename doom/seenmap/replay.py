@@ -7,7 +7,6 @@ walked through are closed here), which evaluate.py accounts for.
 """
 import argparse
 import json
-import sys
 import time
 from pathlib import Path
 

@@ -13,7 +13,6 @@ Held-out maps (doom/map_split.json) are refused. Run from ext/doomLaya-dev:
 """
 import argparse
 import json
-import math
 import sys
 import time
 from pathlib import Path

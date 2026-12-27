@@ -251,14 +251,16 @@ This starts an ANE model server, plays, verifies the run and audits authority. T
 |---|---|
 | `doom/ane_doomlaya.py`, `doom/export_doom_*.py`, `doom/merge_doom_encoder.py` | The ANE model server and the Core ML export |
 | `doom/planner.py`, `doom/system2.py` | The System 1 objective planner used for every headline number; the optional local LLM planner |
-| `doom/planner_v6.py` | An earlier planner, frozen only for A/B comparisons (config `planner6`) |
 | `doom/repeat_map.py`, `doom/scenarios.py`, `doom/fight_rollouts.py` | Game batches, scenarios from saved states, outcome rollouts |
 | `doom/route_solver.py`, `doom/map_split.json` | Static route checks; the development / held-out split |
 | `doom/patches/doomLaya-dev.patch` | Everything we changed in doomLaya v0.3.1 |
 | `doom/vision/` | Pixel perception (level 1): frame and sequence collection, detector training and Core ML export, matched operating points, the runtime replay of perception plus memory, and the offline diagnostics |
 | `doom/distill_command.py` | The command residual distilled from Laya's own engine-perception choices (missed its rule) |
+| `doom/train_judgement.py`, `doom/judgement_stage.py` | The calibrated judgement head (config `planner_ext_safe_judge`): training, and the reading of its paired scenarios and games |
+| `doom/seenmap/` | A map built only from what the player has seen (view, depth buffer, own position), with routes planned on it and checked against the WAD; see [`docs/seenmap/`](docs/seenmap/README.md) |
+| `poc/` | Proofs of concept: the judgement head (`judgement/`), a next-frame model on the ANE (`dream/`), and a pointer to the splat work, now in its own repo (`splat/`) |
 | `coreml_cache.py` | Compile each Core ML package once (`MLModel(path)` leaks a compiled copy per load) |
-| `results/doom/`, `results/doom_heads/`, `results/vision/` | Every batch's results; outcome labels and the trained movement residual; detector reports, operating points, runtime replays and belief scorers |
+| `results/doom/`, `results/doom_heads/`, `results/vision/`, `results/seenmap/`, `results/poc/` | Every batch's results; outcome labels, the trained movement residual and the judgement head; detector reports, operating points, runtime replays and belief scorers; seen-map evaluations; proof-of-concept results |
 | `docs/WRITEUP.md`, `docs/LAB_NOTEBOOK.md`, [`docs/research/`](docs/research/README.md), `docs/PIXEL_BACKLOG.md` | Summary, dated record, research notes, the pixel reading list and backlog |
 
 Most of the game-side code is in [`doom/patches/doomLaya-dev.patch`](doom/patches/doomLaya-dev.patch), against
@@ -292,7 +294,8 @@ Where code still decides, or we broke a rule:
 - **Item options:** the planner decides which items are worth offering (keys, new weapons within 15 m,
   health below 50, items within 6 m); the model chooses among them.
 - **Commitment** (configs `commit`, `resume*`, 2026-10-19 only): the server could keep Laya's previous
-  answer over a new one, invisibly to the audit. The headline batches do not use these configs.
+  answer over a new one, invisibly to the audit. The headline batches do not use these configs, and the code
+  has been removed (tag `before-experiment-removal`).
 - **MAP04** was held out until 2026-10-22, then used for fixes.
 - **Pixel mode (level 1):** perception-side rules decide what is reported, never what is chosen. An object is
   reported after 2 consecutive tics; monster cells need the matched threshold (0.79 for pix3); unnamed weapons

@@ -21,3 +21,11 @@ results/doom_heads/*/tokenizer
 
 # Pixel perception weights (doom/vision/train_seg.py rebuilds them)
 results/vision/*/model.pt
+
+# Server, training and export logs; the logs of game batches cited in docs/LAB_NOTEBOOK.md stay tracked
+results/vision/*_server.log
+results/vision/train_*.log
+results/vision/*_train.log
+results/vision/export_*.log
+results/vision/operating_point_*.log
+results/vision/shadowsmoke.log

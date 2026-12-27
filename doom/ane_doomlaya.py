@@ -157,7 +157,6 @@ def ane_heads(compute_units="CPU_AND_NE"):
     PyTorch, where Laya's own confidence features and act head run unchanged. A model with no
     matching package, or a row the encoder packages cannot hold, uses the original forward.
     """
-    import coremltools as ct
     import numpy as np
     import torch
     from laya.common import DecisionModel
@@ -412,91 +411,6 @@ def command_residual(path):
     nc.predict_with_numeric_residual = predictor
 
 
-def commit_route(max_hold=20.0, resume=0.0, floor=0.0, pickups=False, margin=1.0):
-    """Hold Laya's last route command until the executor finishes it.
-
-    MAP03 runs fail by flipping between route commands every ~2 s (use_switch #332 -> exit ->
-    open_door -> use_switch ...), each abandoned before the executor can finish it. Once Laya
-    chooses a route command (use_switch with its target, exit, open_door), later answers keep
-    it while the state says "Current command: <it>; status executing", no enemy is visible or
-    recently seen, it is still offered, and less than `max_hold` seconds have passed. The
-    executor's arrived/completed/blocked/unavailable status, a visible enemy, or the timeout
-    releases it; Laya's look_back is never overridden. Laya's own choice and probabilities stay
-    in the answer under `commitment`.
-
-    With `resume` > 0: when a held command is released as blocked and Laya answers open_door,
-    the blocked command becomes the parent goal. The executor reports an opened door as
-    "unavailable" (the closed door it targeted is gone), and on MAP03 Laya then walks away from
-    the exit while the open-wait-close door shuts again. For `resume` seconds the next answer
-    that is neither open_door nor the parent goes back to the parent, if it is still offered
-    and the area is calm.
-
-    With `floor` > 0, a command is held or resumed only while Laya still gives it at least that
-    probability: on MAP01 an unfloored hold overrode a pickup Laya chose at 0.99999.
-
-    With `pickups`, pickup and its item target are held the same way: on MAP02 Laya flipped
-    between a lift and two far shotguns every 1.5 s and reached none of them.
-
-    `margin` limits target (switch/item) holds to near-ties: the held target is kept only while
-    Laya's new target beats it by less than `margin`. Holding MAP01 item targets against 0.75-0.93
-    preferences cost 60-90 s of pickups and timed out 3 of 4 runs.
-    Patch after the other QuestionHeads wrappers so it sees their final answers.
-    """
-    import re
-    import time
-    from doomlib.question_heads import QuestionHeads
-    route = ("use_switch", "exit", "open_door") + (("pickup",) if pickups else ())
-    target_question = {"use_switch": "switch", "pickup": "item"}
-    held = {}  # action, target, since
-    parent = {}  # action, since
-    inner_predict = QuestionHeads.predict
-
-    def predict(self, state, questions):
-        result = inner_predict(self, state, questions)
-        answers = result["answers"]
-        now = time.monotonic()
-        current = re.search(r"^Current command: (\w+)(?: #([^\s;]+))?[^\n]*?; status (\w+)", state, re.M)
-        calm = "No enemies visible or seen in the last two seconds." in state
-        if held and not (calm and current and current[1] == held["action"] and current[3] == "executing"
-                         and (held["target"] is None or current[2] == held["target"])
-                         and now - held["since"] < max_hold):
-            held.clear()
-        command = answers.get("command")
-        if parent and now - parent["since"] >= resume:
-            parent.clear()
-        if command is not None:
-            choice = command["choice"]
-            if resume and current and current[3] == "blocked" and current[1] in route and choice == "open_door":
-                parent.update(action=current[1], since=now)
-            probability = command["probabilities"]
-            if (held and probability.get(held["action"], 0.0) >= max(floor, 1e-12)
-                    and choice not in (held["action"], "look_back")):
-                command["commitment"] = dict(held=held["action"], target=held["target"], model_choice=choice,
-                                             age_seconds=round(now - held["since"], 2))
-                command["choice"] = held["action"]
-            elif (not held and parent and calm and probability.get(parent["action"], 0.0) >= max(floor, 1e-12)
-                  and choice not in (parent["action"], "open_door", "look_back")):
-                command["commitment"] = dict(resumed=parent["action"], model_choice=choice,
-                                             age_seconds=round(now - parent["since"], 2))
-                command["choice"] = parent["action"]
-                parent.clear()
-            if not held and calm and command["choice"] in route:
-                held.update(action=command["choice"], target=None, since=now)
-        name = target_question.get(held.get("action"))
-        target = answers.get(name) if name else None
-        if target is not None:
-            if held["target"] is None:
-                held["target"] = target["choice"]
-            elif (target["choice"] != held["target"] and target["probabilities"].get(held["target"], 0.0) >= max(floor, 1e-12)
-                  and target["probabilities"][target["choice"]] - target["probabilities"][held["target"]] < margin):
-                target["commitment"] = dict(held=held["target"], model_choice=target["choice"],
-                                            age_seconds=round(now - held["since"], 2))
-                target["choice"] = held["target"]
-        return result
-
-    QuestionHeads.predict = predict
-
-
 def random_chooser(seed):
     """Baseline without the model's judgement: every choice answer becomes a uniform random pick.
 
@@ -527,7 +441,7 @@ def random_chooser(seed):
 
 
 def install(encoder="ane", record_file="encoder_lengths.jsonl", compute_units="CPU_AND_NE", heads="cpu", skip_forced=False,
-            residual_guard=None, memory_path=None, commit=None, commit_resume=0.0, commit_floor=0.0, commit_pickups=False, commit_margin=1.0, random_seed=None, residual_path=None):
+            residual_guard=None, memory_path=None, random_seed=None, residual_path=None):
     """Patch laya.Agent so every Agent built afterwards uses the chosen encoder (and heads)."""
     sys.path.insert(0, os.getcwd())
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -544,8 +458,6 @@ def install(encoder="ane", record_file="encoder_lengths.jsonl", compute_units="C
         command_residual(residual_path)
     if residual_guard:
         guard_residuals(residual_guard)
-    if commit:
-        commit_route(commit, commit_resume, commit_floor, commit_pickups, commit_margin)
     if random_seed is not None:
         random_chooser(random_seed)
     Base = laya.Agent
@@ -576,22 +488,13 @@ def main():
     ap.add_argument("--skip-forced", action="store_true", help="answer one-option base questions without a pass")
     ap.add_argument("--residual-guard", nargs="*", default=[], metavar="QUESTION=TAU",
                     help="keep Laya's answer over a numeric residual when Laya's top probability >= TAU")
-    ap.add_argument("--commit-route", type=float, metavar="SECONDS",
-                    help="hold Laya's route command until the executor finishes it, at most SECONDS")
-    ap.add_argument("--commit-resume", type=float, default=0.0, metavar="SECONDS",
-                    help="with --commit-route: return to a door-blocked command for SECONDS after open_door")
-    ap.add_argument("--commit-floor", type=float, default=0.0, metavar="P",
-                    help="with --commit-route: hold or resume a command only while Laya gives it at least P")
-    ap.add_argument("--commit-pickups", action="store_true", help="with --commit-route: also hold pickup and its item")
-    ap.add_argument("--commit-margin", type=float, default=1.0, metavar="M",
-                    help="with --commit-route: keep a held switch/item target only while Laya's new target beats it by < M")
     ap.add_argument("--random-chooser", type=int, metavar="SEED",
                     help="baseline: replace every choice answer with a uniform random option (the model still runs)")
     ap.add_argument("--command-memory", help="repaired command residual with memory (doom/repair_command_residual.py)")
     ap.add_argument("--command-residual", help="command residual weights distilled for pixel perception (doom/distill_command.py)")
     ours, rest = ap.parse_known_args()
     guard = {q: float(t) for q, t in (g.split("=") for g in ours.residual_guard)}
-    install(ours.encoder, ours.record_file, ours.compute_units, ours.heads, ours.skip_forced, guard, ours.command_memory, ours.commit_route, ours.commit_resume, ours.commit_floor, ours.commit_pickups, ours.commit_margin, ours.random_chooser, ours.command_residual)
+    install(ours.encoder, ours.record_file, ours.compute_units, ours.heads, ours.skip_forced, guard, ours.command_memory, ours.random_chooser, ours.command_residual)
     sys.argv = ["serve_doom_laya.py"] + rest
     import runpy
     runpy.run_path("serve_doom_laya.py", run_name="__main__")
