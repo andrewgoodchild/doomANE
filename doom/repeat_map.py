@@ -32,12 +32,6 @@ CONFIGS = {
     'fast': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],
     'memory': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced',
                '--command-memory', str(REPO / 'results/doom_heads/command-memory-v1')],
-    'commit': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced', '--commit-route', '20'],
-    'resume': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced', '--commit-route', '20', '--commit-resume', '15'],
-    'resume2': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced', '--commit-route', '20', '--commit-resume', '15',
-                '--commit-floor', '0.02', '--commit-pickups'],
-    'resume3': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced', '--commit-route', '20', '--commit-resume', '15',
-                '--commit-floor', '0.02', '--commit-pickups', '--commit-margin', '0.3'],
     'planner': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],
     'planner_ext': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],
     'planner_run': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],
@@ -52,7 +46,6 @@ CONFIGS = {
     'random_ext_safe': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced', '--random-chooser', '0'],  # baseline: uniform random answers
     'combat_move1': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],
     'fight': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],
-    'planner6': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],
     'legacyfire': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],
     'legacyweapon': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],
     'diaghold': ['--encoder', 'ane', '--heads', 'ane', '--skip-forced'],
@@ -63,8 +56,8 @@ CONFIGS = {
                '--choice-temperature', '1', '--sample-questions', 'command', 'switch'],
 }
 # configs whose game client is a wrapper around agent.py (same arguments)
-CLIENTS = {'planner': 'doom/planner.py', 'planner_ext': 'doom/planner.py', 'planner_run': 'doom/planner.py', 'planner_ext_run': 'doom/planner.py', 'planner_ext_safe': 'doom/planner.py', 'planner_ext_safe_distill': 'doom/planner.py', 'planner_ext_safe_judge': 'doom/planner.py', 'random_ext_safe': 'doom/planner.py', 'planner_ext_fast': 'doom/planner.py', 'combat_move1': 'doom/planner.py', 'fight': 'doom/planner.py', 'planner6': 'doom/planner_v6.py', 'legacyfire': 'doom/planner.py', 'legacyweapon': 'doom/planner.py', 'diaghold': 'doom/planner.py',
-           'system2': 'doom/system2.py', 'system2_27b': 'doom/system2.py'}  # planner6: v6 frozen for A/B
+CLIENTS = {'planner': 'doom/planner.py', 'planner_ext': 'doom/planner.py', 'planner_run': 'doom/planner.py', 'planner_ext_run': 'doom/planner.py', 'planner_ext_safe': 'doom/planner.py', 'planner_ext_safe_distill': 'doom/planner.py', 'planner_ext_safe_judge': 'doom/planner.py', 'random_ext_safe': 'doom/planner.py', 'planner_ext_fast': 'doom/planner.py', 'combat_move1': 'doom/planner.py', 'fight': 'doom/planner.py', 'legacyfire': 'doom/planner.py', 'legacyweapon': 'doom/planner.py', 'diaghold': 'doom/planner.py',
+           'system2': 'doom/system2.py', 'system2_27b': 'doom/system2.py'}
 CLIENT_ENV = {'fight': {'PLANNER_FIGHT': '1'}, 'legacyfire': {'DOOM_FIRE_LEGACY': '1'},
               'legacyweapon': {'DOOM_WEAPON_TEXT_LEGACY': '1'},
               'diaghold': {'DOOM_DIAG_AMBUSH_HOLD': '1'},

@@ -251,7 +251,6 @@ This starts an ANE model server, plays, verifies the run and audits authority. T
 |---|---|
 | `doom/ane_doomlaya.py`, `doom/export_doom_*.py`, `doom/merge_doom_encoder.py` | The ANE model server and the Core ML export |
 | `doom/planner.py`, `doom/system2.py` | The System 1 objective planner used for every headline number; the optional local LLM planner |
-| `doom/planner_v6.py` | An earlier planner, frozen only for A/B comparisons (config `planner6`) |
 | `doom/repeat_map.py`, `doom/scenarios.py`, `doom/fight_rollouts.py` | Game batches, scenarios from saved states, outcome rollouts |
 | `doom/route_solver.py`, `doom/map_split.json` | Static route checks; the development / held-out split |
 | `doom/patches/doomLaya-dev.patch` | Everything we changed in doomLaya v0.3.1 |
@@ -295,7 +294,8 @@ Where code still decides, or we broke a rule:
 - **Item options:** the planner decides which items are worth offering (keys, new weapons within 15 m,
   health below 50, items within 6 m); the model chooses among them.
 - **Commitment** (configs `commit`, `resume*`, 2026-10-19 only): the server could keep Laya's previous
-  answer over a new one, invisibly to the audit. The headline batches do not use these configs.
+  answer over a new one, invisibly to the audit. The headline batches do not use these configs, and the code
+  has been removed (tag `before-experiment-removal`).
 - **MAP04** was held out until 2026-10-22, then used for fixes.
 - **Pixel mode (level 1):** perception-side rules decide what is reported, never what is chosen. An object is
   reported after 2 consecutive tics; monster cells need the matched threshold (0.79 for pix3); unnamed weapons
